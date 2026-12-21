@@ -56,7 +56,7 @@ function toast(s) {
 }
 async function api(url, method = "GET", body) {
   const headers = {
-    "X-FrameFlow": document.querySelector("meta[name=token]").content,
+    "X-Planet-Pony": document.querySelector("meta[name=token]").content,
   };
   if (body && !(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
@@ -305,7 +305,7 @@ function ideas() {
       "本地 AI 选题",
       state.model
         ? `<p>使用本机模型 ${esc(state.model)}。仅提交方向和最近修改的 40 条已发布内容的题材、平台、地区、播放与互动量。请自行核实建议。</p><textarea aria-label="创作方向" maxlength="300" id="brief" placeholder="例如，为首次独自旅行的观众策划一组短片"></textarea>${btn("generate", "生成选题", "", "primary")}<div id="answer"></div>`
-        : `<p>未接入模型。安装 Ollama 并准备本地模型后，将环境变量 FRAMEFLOW_MODEL 设为模型名，重启服务即可。上方分析可离线使用。</p>`,
+        : `<p>未接入模型。安装 Ollama 并准备本地模型后，将环境变量 PLANET_PONY_MODEL 设为模型名，重启服务即可。上方分析可离线使用。</p>`,
     )
   );
 }
@@ -320,14 +320,14 @@ function dataPage() {
       `<p>${state.posts.length} 条内容 · ${state.assets.length} 份素材 · ${state.media ? "视频工具已就绪" : "未检测到 FFmpeg 或 ffprobe"}</p><p>数据保存在本机。备份时请关闭应用，再复制整个工作区目录。多人协作请按 README 配置受信任的本地连接。</p>${!state.posts.length ? btn("demo", "载入示例") : state.posts.some((r) => r.demo) ? btn("clear", "清除示例", "", "danger") : ""}`,
     ) +
     card(
-      "FrameFlow 1.0",
+      "星球小马 1.0",
       `<p>产品持续迭代中，不定期发布功能更新与问题修复。</p><p>仅限原创或已获授权的素材。拒绝将本工具用于视频搬运、侵权转载或规避平台审核。</p>`,
     )
   );
 }
 function draw() {
   $("title").textContent = pages[page];
-  document.title = pages[page] + " · FrameFlow";
+  document.title = pages[page] + " · 星球小马";
   $("date").textContent = new Date().toLocaleDateString("zh-CN", {
     year: "numeric",
     month: "long",

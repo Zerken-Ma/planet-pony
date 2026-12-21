@@ -114,14 +114,14 @@ def create_app(directory=None):
         TRUSTED_HOSTS=["127.0.0.1", "localhost"],
     )
     root = Path(
-        directory or os.getenv("FRAMEFLOW_HOME") or Path.home() / ".frameflow"
+        directory or os.getenv("PLANET_PONY_HOME") or Path.home() / ".planet-pony"
     ).resolve()
     root.mkdir(parents=True, exist_ok=True)
     library = root / "library"
     library.mkdir(exist_ok=True)
     database = root / "studio.db"
     token = secrets.token_urlsafe(32)
-    model = os.getenv("FRAMEFLOW_MODEL", "").strip()
+    model = os.getenv("PLANET_PONY_MODEL", "").strip()
 
     def db():
         if "db" not in g:
@@ -149,7 +149,7 @@ def create_app(directory=None):
     @app.before_request
     def guard():
         if request.method not in ("GET", "HEAD", "OPTIONS"):
-            if request.headers.get("X-FrameFlow") != token:
+            if request.headers.get("X-Planet-Pony") != token:
                 abort(403)
         if (
             request.headers.get("Sec-Fetch-Site") == "cross-site"
@@ -297,7 +297,7 @@ def create_app(directory=None):
             io.BytesIO(stream.getvalue().encode("utf-8-sig")),
             mimetype="text/csv",
             as_attachment=True,
-            download_name="frameflow.csv",
+            download_name="planet-pony.csv",
         )
 
     @app.post("/api/import")
@@ -487,8 +487,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 if __name__ == "__main__":
     from waitress import serve
 
-    port = int(os.getenv("FRAMEFLOW_PORT", "8765"))
-    print(f"FrameFlow  http://127.0.0.1:{port}", flush=True)
+    port = int(os.getenv("PLANET_PONY_PORT", "8765"))
+    print(f"星球小马  http://127.0.0.1:{port}", flush=True)
     serve(
         create_app(),
         host="127.0.0.1",

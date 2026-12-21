@@ -80,7 +80,7 @@ aside {
   align-items: center;
   font-weight: 750;
   gap: 10px;
-  letter-spacing: -1px;
+  letter-spacing: 1px;
   padding: 0 10px;
 }
 aside > small {
@@ -662,4 +662,13 @@ footer .danger {
   .empty {
     padding: 25px 8px;
   }
+}
+
+.brand img {
+  flex-shrink: 0;
+  background: transparent;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  margin: 0;
 }

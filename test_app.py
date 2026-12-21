@@ -17,12 +17,12 @@ class StudioTest(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.root = Path(td.name)
-        with patch.dict("os.environ", FRAMEFLOW_MODEL=""):
+        with patch.dict("os.environ", PLANET_PONY_MODEL=""):
             self.app = create_app(td.name)
         self.c = self.app.test_client()
         html = self.c.get("/").text
         self.headers = {
-            "X-FrameFlow": re.search(r'name="token"\s+content="([^"]+)"', html)[1]
+            "X-Planet-Pony": re.search(r'name="token"\s+content="([^"]+)"', html)[1]
         }
 
     def post(self, path, **kwargs):
@@ -40,11 +40,11 @@ class StudioTest(unittest.TestCase):
         import json
         from unittest.mock import MagicMock
 
-        with patch.dict("os.environ", FRAMEFLOW_MODEL="local-test"):
+        with patch.dict("os.environ", PLANET_PONY_MODEL="local-test"):
             self.app = create_app(self.root)
             self.c = self.app.test_client()
         self.headers = {
-            "X-FrameFlow": re.search(
+            "X-Planet-Pony": re.search(
                 r'name="token"\s+content="([^"]+)"', self.c.get("/").text
             )[1]
         }
