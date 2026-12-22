@@ -1,0 +1,227 @@
+#nav .identity span {
+  font-size: 18px !important;
+  white-space: nowrap;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+#nav .identity {
+  gap: 5px !important;
+  margin-inline: 0 !important;
+}
+#nav .identity img {
+  width: 31px !important;
+  height: 31px !important;
+}
+#nav .identity button {
+  padding: 3px !important;
+  min-width: 21px !important;
+}
+#nav .arkTeam small {
+  font-size: 11px;
+  white-space: normal;
+}
+#nav {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#nav > .arkTeam > span {
+  display: none;
+}
+#ponyBody {
+  display: grid;
+  gap: 15px;
+  margin: 14px 0 34px;
+  min-width: 0;
+}
+.ponyCard,
+.ponyStat {
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid white;
+  border-radius: 18px;
+  padding: 20px;
+  color: #142e42;
+  box-shadow: 0 4px 20px #12273809;
+}
+#ponyBody h2,
+.ponyDialog h2 {
+  font-size: 17px;
+  font-weight: 750;
+  margin: 0;
+}
+#ponyBody p {
+  line-height: 1.7;
+  margin: 12px 0;
+  color: #385467;
+}
+#ponyBody small,
+.ponyDialog small {
+  color: #52697b;
+  font-size: 12px;
+  display: block;
+  line-height: 1.65;
+}
+.pbar,
+.ponyActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pbar + .pbar {
+  border-top: 1px solid #cadce4;
+  padding-top: 9px;
+  margin-top: 10px;
+}
+.ponyActions {
+  justify-content: start;
+}
+.ponyFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.ponyFilter label {
+  flex: 1;
+  min-width: 110px;
+  max-width: 100%;
+}
+.ponyFilter label:first-child {
+  flex: 1.45;
+}
+.ponyFilter label,
+.ponyEditor label {
+  display: grid;
+  gap: 6px;
+  color: #3c5969;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ponyFilter select,
+.ponyEditor input,
+.ponyEditor select,
+.ponyEditor textarea {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: #14394c;
+  padding: 9px;
+  border: 1px solid #cbdce3;
+  border-radius: 9px;
+  background: white;
+  box-sizing: border-box;
+  height: auto;
+}
+.ponyEditor textarea {
+  min-height: 70px;
+}
+.ponyPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ponyStat {
+  border-top: 4px solid #109987;
+}
+.ponyStat + section {
+  border-top-color: #617cde;
+}
+.ponyStat .pbar span {
+  font-size: 12px;
+  color: #52697b;
+}
+.ponyNumbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px 0;
+}
+.ponyNumbers strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.ponyBreak {
+  border-top: 1px solid #cfdee1;
+}
+.ponyTable {
+  overflow: auto;
+  margin-top: 15px;
+}
+.ponyTable table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 555px;
+}
+.ponyTable th,
+.ponyTable td {
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 12px 8px;
+  border-bottom: 1px solid #e1eaec;
+  max-width: 230px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ponyTable th {
+  background: #edf5f6;
+  color: #32566b;
+}
+.ponyEmpty {
+  padding: 35px 12px;
+  text-align: center;
+  color: #567;
+}
+dialog.ponyDialog {
+  background: #f5f9fa;
+  color: #123548;
+  border: 1px solid #d6e1e5;
+  padding: 22px;
+  border-radius: 21px;
+  width: min(690px, 95vw);
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 16px 60px #112a453b;
+}
+.ponyDialog::backdrop {
+  background: #08233785;
+}
+.ponyForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding-top: 12px;
+}
+.ponyForm .wide {
+  grid-column: 1/-1;
+}
+.ponyForm [role="alert"] {
+  color: #ae3529;
+  margin: 4px;
+}
+.ponyVideo {
+  width: 100%;
+  max-height: 55vh;
+}
+@media (max-width: 1000px) {
+  .ponyPair {
+    grid-template-columns: 1fr;
+  }
+  .ponyCard,
+  .ponyStat {
+    padding: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .ponyForm {
+    grid-template-columns: 1fr;
+  }
+}
+#ponyStats{display:grid;gap:15px;min-width:0}
+
+.ponyStat h2{overflow-wrap:anywhere;max-width:70%}

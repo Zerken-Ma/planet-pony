@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>星球小马 · 运营工作台</title>
+<link rel="icon" href="./ark.svg"><link rel="stylesheet" href="./main.css"><link rel="stylesheet" href="./tdcard.css"><link rel="stylesheet" href="./ark.css">
+<script defer src="./icons.js"></script><script defer src="./tdcard.js"></script><script defer src="./translator.js"></script><script defer src="./desktop.js"></script>
+<link rel="stylesheet" href="./home.css">
+<script src="./theme.js" defer></script><script src="./home.js" defer></script>
+<script src="./desk.js" defer></script><script src="./studio.js" defer></script>
+<script src="./operations.js" defer></script><script src="./keywords.js" defer></script><script src="./splitter.js" defer></script>
+<link rel="stylesheet" href="./systemdesk.css"><script defer src="./systemdesk.js"></script>
+<link rel="stylesheet" href="./radar.css"><script defer src="./radar.js"></script>
+<link rel="stylesheet" href="./creative.css"><script defer src="./creative.js"></script>
+<link rel="stylesheet" href="./business.css"><script defer src="./business.js"></script>
+<link rel="stylesheet" href="./pony.css"><link rel="stylesheet" href="./horizon.css"><script defer src="./seasons.js"></script><link rel="stylesheet" href="./lab.css"><script defer src="./lab.js"></script></head>
+<body>
+<div id="seasons" aria-hidden="true"></div><div id="login">正在打开工作空间…</div>
+<div class="shell" id="shell" hidden>
+<nav class="rail" id="nav" aria-label="星球小马导航"></nav>
+<main id="page"></main>
+<main id="work" hidden>
+<header class="head"><div><h1>视频轻微优化</h1><p>仅限原创或已授权素材。拒绝用于视频搬运、侵权转载或规避平台审核。</p></div><div class="toolbar"><button type="button" class="btn light" data-w="td:src">分步处理</button>
+<button class="btn light" data-go="history"><i data-icon="history"></i>历史任务</button>
+<button class="btn light" data-go="create"><i data-icon="plus"></i>新建任务</button>
+<button class="btn light" data-w="crOutput">导出设置</button><button class="btn primary" data-go="oneClick"><i data-icon="magic"></i>一键全流程</button></div></header>
+<div id="tdRoutes" role="group" aria-label="视频工具 功能"></div>
+<iframe title="视频工具 分步处理工具" id="advancedTD" hidden></iframe>
+<div id="warning" role="status" hidden></div>
+<div class="card lens steps" id="steps"></div>
+<div id="batch" hidden></div>
+<div class="workarea">
+<section class="card lens slab" id="preview"></section><div id="caption"></div>
+</div></main>
+<aside class="card lens assistant" id="assistant">
+<div class="sect"><img class="maAvatar" src="./pony.webp" alt=""><h3>小马助手</h3><div class="fill"></div><button class="minor" data-go="resetChat">新对话</button><button data-w="hideAI" class="minor" aria-label="收起小马" title="收起为悬浮小马"><i data-icon="panel"></i></button></div>
+<div class="ponyStatus"><div class="aiNote" id="aiStatus"></div><button class="minor" type="button" data-pony="chats" id="ponyHistory" aria-label="历史会话和偏好" hidden>历史会话</button></div>
+<div class="talk" id="talk"><div id="greeting"></div><div id="messages" aria-live="polite"></div></div>
+<div class="ask"><div class="netBar"><label id="netTools" title="自动识别时效问题，也可以指定只搜索公开信息，或关闭外网" hidden>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18-6-5-6-13 0-18Z"/></svg>
+<select id="netMode" aria-label="小马联网方式"><option value="auto">自动联网</option><option value="on">联网搜索</option><option value="off">关闭联网</option></select></label>
+<button class="minor" data-w="tour">重看教程</button></div>
+<div class="inputBox"><textarea id="ask" maxlength="1800" placeholder="想怎么改这条文案？" aria-label="向小马提问"></textarea><button id="send" class="btn primary" data-go="send" aria-label="发送"><i data-icon="send"></i></button></div>
+<small><span id="privacy">仅在发送时将问题和当前范围的摘要交给所选模型。</span></small></div>
+</aside>
+</div>
+
+<div id="guide" hidden></div><dialog id="panel"><div class="sect"><h2 id="title"></h2><div class="fill"></div><button type="button" class="minor" data-go="close" aria-label="关闭窗口">关闭</button></div><div id="body"></div><div id="problem" role="alert"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

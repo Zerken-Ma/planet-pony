@@ -1,0 +1,12 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "PYTHONHOME="
+set "PYTHONPATH="
+set "PATH=%CD%\app\TD\runtime\ffmpeg;%PATH%"
+set "PY=app\TD\runtime\python\python.exe"
+"%PY%" -B -X utf8 bootstrap.py --desktop
+if not errorlevel 1 exit /b 0
+:failed
+pause
+exit /b 1

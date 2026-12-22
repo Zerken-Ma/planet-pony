@@ -1,0 +1,30 @@
+
+.sdTabs,.sdFields{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0}
+.sdFields>label{flex:1 1 132px;min-width:0}
+.sdBlock{margin:14px 0;padding:20px;line-height:1.65;font-size:14px;min-width:0}
+.sdBlock p{margin:9px 0 14px}.sdBlock h3{font-size:17px}
+.sdBlock label{display:grid;gap:6px;margin:10px 0;color:#335476}
+.sdFields>label{margin:0}.sdBlock select[multiple],.sdBlock label>input,.sdBlock label>select,.sdBlock textarea{width:100%;min-width:0}
+.sdBlock select[multiple]{height:192px;margin:10px 0}.sdBlock textarea{font-size:15px;padding:14px;resize:vertical;line-height:1.65;min-height:110px;border-radius:14px}
+.sdBlock .bar{flex-wrap:wrap}.sdNote{padding:16px 0;border-top:1px solid #1244501a}
+.sdNote p,.sdPath{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.sdPill{display:inline-flex;gap:7px;align-items:center;border-radius:30px;padding:3px 11px;font-weight:650;font-size:13px}
+.sdPill:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.sdPill.p0{background:#ffebe7;color:#af3329}.sdPill.p1{background:#fff3cb;color:#865200}.sdPill.p2{background:#d5f9e8;color:#046c44}
+.sdAlarm{padding:9px 13px;background:#fff3d8;color:#7d5000;border-radius:10px}
+.sdGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sdGrid .sdBlock{margin:0}.sdGrid strong{font-size:24px}.sdBlock .sheetTable{max-width:100%;overflow:auto}
+
+
+#netJoin{display:grid;gap:12px;margin:14px 0;padding:16px;background:linear-gradient(120deg,#e0f7f5d9,#eef6ffe6);border-radius:18px;border:1px solid #ffffff;color:#10474f}
+#netJoin,#netJoin label,#netJoin p,#netJoin select,#netJoin input,#netJoin button,.sdBlock,.sdBlock label,.sdBlock .sub,.sdBlock button,.sdBlock input,.sdBlock select,.sdTabs button{font-weight:650;font-size:15px;line-height:1.55}
+#netJoin p{margin:0;color:#335969}#netJoin #netHint:empty{display:none}#netHint{color:#904913}
+.teamLine{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;overflow-wrap:anywhere}
+.teamRole{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;font-size:15px;line-height:1.4;font-weight:650;margin-right:8px;white-space:nowrap}
+.teamRole.manager{color:#fff;background:#075b5b}
+.teamRole.member{color:#07585b;background:#c1efea;border:1px solid #8bd4ce}
+.teamForm{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.teamForm>label{display:grid;gap:6px;flex:1 1 154px;min-width:0}
+.teamForm input,.teamForm select{min-width:0;width:100%;background:#fff}
+.teamForm button,.teamForm select,.teamForm input{min-height:44px}
+

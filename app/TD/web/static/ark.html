@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>星球小马 · 视频轻微优化</title>
+<link rel="icon" href="./ark.svg"><link rel="stylesheet" href="./main.css"><link rel="stylesheet" href="./tdcard.css"><link rel="stylesheet" href="./ark.css">
+<script defer src="./icons.js"></script><script defer src="./tdcard.js"></script><script defer src="./translator.js"></script><script defer src="./ark.js"></script>
+</head>
+<body>
+<div class="shell">
+<nav class="rail" aria-label="视频工具 工作台">
+<div class="identity"><img src="./ark.svg" alt="">星球小马</div>
+<div class="railTitle">内容工具</div>
+<button data-go="work" class="on"><i data-icon="magic"></i>视频轻微优化</button>
+<a href="./index.html"><i data-icon="panel"></i>分步处理</a>
+<button data-go="history"><i data-icon="history"></i>历史任务</button>
+<div class="fill"></div>
+<button data-go="tutorial"><i data-icon="help"></i>新手教程</button>
+<button data-go="config"><i data-icon="set"></i>偏好设置</button>
+<div class="local"><i></i>本机工作空间</div>
+</nav>
+<main id="work">
+<header class="head"><div><h1>视频轻微优化</h1><p>星球小马　·　画面优化、视频理解与文案</p></div><div class="toolbar">
+<button class="btn light" data-go="history"><i data-icon="history"></i>历史任务</button>
+<button class="btn light" data-go="create"><i data-icon="plus"></i>新建任务</button>
+<button class="btn primary" data-go="oneClick"><i data-icon="magic"></i>一键全流程</button></div></header>
+<div id="warning" role="status" hidden></div>
+<div class="card lens steps" id="steps"></div>
+<div id="batch" hidden></div>
+<div class="workarea">
+<section class="card lens slab" id="preview"></section><div id="caption"></div>
+</div></main>
+<aside class="card lens assistant">
+<div class="sect"><span class="spark"><i data-icon="magic"></i></span><h3>小马 AI 助手</h3><div class="fill"></div><button class="minor" data-go="resetChat">新对话</button></div>
+<div class="aiNote" id="aiStatus"></div>
+<div class="talk" id="talk"><div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>需要我帮忙吗？</b><p>第一次来，可以跟我一起完成视频处理。</p><button data-go="tutorial" class="minor">开始教程 →</button></div></div><div id="messages" aria-live="polite"></div></div>
+<div class="ask"><button class="minor" data-go="tutorial">重看教程</button>
+<div class="inputBox"><textarea id="ask" maxlength="1800" placeholder="想怎么改这条文案？" aria-label="向小马提问"></textarea><button id="send" class="btn primary" data-go="send" aria-label="发送"><i data-icon="send"></i></button></div>
+<small>发送时会将对话和当前文案交给所选模型。</small></div>
+</aside>
+</div>
+<dialog id="panel"><div class="sect"><h2 id="title"></h2><div class="fill"></div><button type="button" class="minor" data-go="close" aria-label="关闭窗口">关闭</button></div><div id="body"></div><div id="problem" role="alert"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
