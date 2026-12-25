@@ -30,7 +30,11 @@ jobs:
           path: dist/
           if-no-files-found: error
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: v')))
+    concurrency: pathpony-release
     needs: test
     permissions:
       contents: write
@@ -45,9 +49,23 @@ jobs:
           path: dist
       - name: Release a new version without moving an existing tag
         env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(tr -d '\r\n' < VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$COMMIT_MESSAGE" == "release: v$version" ]]
+          fi
+          notes="releases/v$version.md"
+          test -s "$notes"
+          file="PathPony-$version-windows-x64.zip"
+          test -s "dist/$file"
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          gh release create "v$version" --target "$GITHUB_SHA" --title "PathPony $version" --generate-notes dist/*
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version"; then
+            echo "Existing tag v$version, refusing to re-publish"
+            exit 1
+          else
+            [[ $? == 2 ]]
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "PathPony $version" --notes-file "$notes" "dist/$file" dist/SHA256SUMS.txt

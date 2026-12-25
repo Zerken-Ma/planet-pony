@@ -26,3 +26,9 @@ Windows x64 上准备 Node.js 22、npm、Chrome，运行 `./verify.ps1`。它会
 ```
 
 打包读取 Git HEAD，加入经过校验的 Python、WebView2 文件和本机桌面构建。输出位于 dist，包含 ZIP 和 SHA256SUMS.txt。用 `Get-FileHash -Algorithm SHA256` 比对。交付后核对标签对应的提交及校验值，已发布标签不得移动。历史资源仍在旧提交中，只取最新版可使用 `git clone --depth 1 https://github.com/Zerken-Ma/planet-pony.git`。
+
+## 在 GitHub 发布
+
+在主分支准备好版本号、变更记录和对应的 `releases/v版本号.md`。维护者核对完成后，使用只含一行的发布提交，例如 `release: v2.3.0`。也可以在主分支的 Windows checks 手动运行并选中 publish。普通提交和拉取请求仅触发检查及构建。
+
+发布任务要求 Windows 测试与打包通过、版本号与发布说明匹配，随后在独立任务中核对 ZIP 校验值并创建对应标签和 Release。若标签已存在，流程停止，不更新旧标签。下载包包含未签名桌面程序。请在 Releases 页面确认来源及对应的 SHA256SUMS.txt，勿把校验值当作代码签名。

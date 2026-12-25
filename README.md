@@ -6,11 +6,13 @@ PathPony is a local-first Windows workspace for short-video operations. Track ac
 
 寻径小马是面向短视频运营的本机工作台。你可以离线比较脚本，按需接入社交平台数据和自己的模型。发布协作保存草稿、成片与排期，最终由使用者在平台发布。
 
-[下载开发分支 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[开发和测试](CONTRIBUTING.md)
+[2.3.0 固定版源码](https://github.com/Zerken-Ma/planet-pony/archive/refs/tags/v2.3.0.zip)　·　[Windows 便携包与校验值](https://github.com/Zerken-Ma/planet-pony/releases/tag/v2.3.0)　·　[下载开发分支 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[开发和测试](CONTRIBUTING.md)
 
 ![寻径小马历史配对示例，使用虚构数据](docs/lab.png)
 
 ## 快速试用
+
+**Windows 便携包**已内含 Python、桌面程序与 WebView2 连接组件。解压后直接双击 **PathPony.exe**（需系统 WebView2 Runtime）或 **Start.cmd**。下载源码的用户请按下面的步骤准备环境。
 
 1. 将源码 ZIP 完整解压到可写目录，双击 **Start.cmd**。首次准备会从 Python 官网下载固定版本的 Windows 嵌入式运行环境并校验 SHA-256。后续在本机使用。工作台从 127.0.0.1 的 18660 端口起查找空闲端口，运行时请保留命令行窗口。
 2. 无需平台账号或密钥。点 **离线试用 → 设计 A/B 脚本**，填写题材、账号、地区和两种开场，例如「信封特写」和「小马跃过云海」。点 **创建两条草稿**，在「发布协作」查看和编辑。点 **让小马写 A/B 脚本** 可将要求带入输入框，配置模型后自行发送。
@@ -110,6 +112,6 @@ $env:PONY_SHARED_DIR = 'D:\Shared\Videos'
 
 ## 许可与来源
 
-此仓库延续项目维护者另一账号的 [mzf-ui/planet-pony 2.0.0](https://github.com/mzf-ui/planet-pony/tree/955b6f1f562854a845eecc337ee21763a9d61b5d)。该历史快照未附项目级 LICENSE。维护者自 2.1.0 起在此分支选择 GNU General Public License v3.0 only（SPDX 标识 `GPL-3.0-only`），范围为维护者有权授权的项目代码，包括从原项目继承的自有代码。详见 [LICENSE](LICENSE)。本说明不更改历史仓库。
+此仓库延续项目维护者另一账号的 [mzf-ui/planet-pony 2.0.0](https://github.com/mzf-ui/planet-pony/tree/955b6f1f562854a845eecc337ee21763a9d61b5d)。该历史快照未附项目级 LICENSE。维护者确认 mzf-ui 和 Zerken-Ma 两个账号下的本项目自有代码（包括 2.0.0 继承的自有代码）均由同一维护者授权。自 2.1.0 起，此仓库的自有代码采用 GNU General Public License v3.0 only（SPDX 标识 `GPL-3.0-only`）。详见 [LICENSE](LICENSE)。本说明不更改历史仓库。
 
 第三方运行组件沿用各自条款，见[运行组件](app/TD/LICENSE-第三方组件.md)。代码许可不另行授予项目名称、角色形象或标识的商标使用权。
