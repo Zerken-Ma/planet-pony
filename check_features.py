@@ -19,7 +19,10 @@ OWNER = dict(id=1, role="owner")
 
 def setUpModule():
     global db, editor, motion, creative, cloud, radar, hotboard, ingest, online, pulse, trendhub, space
-    root = Path(unittest.enterModuleContext(tempfile.TemporaryDirectory(prefix="pathpony-features-")))
+    # Hosted Windows runners may expose TEMP as an 8.3 short path. The media
+    # service accepts canonical paths only, including for generated outputs.
+    temp = unittest.enterModuleContext(tempfile.TemporaryDirectory(prefix="pathpony-features-"))
+    root = Path(temp).resolve(strict=True)
     sys.path[:0] = [str(BASE / "app/workbench"), str(BASE / "app/TD")]
 
     # Never start the background download queue and never use a real member database.
