@@ -1,4 +1,5 @@
 """Package only committed files, verified dependencies and the local desktop build."""
+import io
 import hashlib
 import json
 from pathlib import Path
@@ -16,13 +17,24 @@ def package():
     out = Path('dist')
     out.mkdir(exist_ok=True)
     archive = out / (root + '-windows-x64.zip')
-    subprocess.run(['git', 'archive', '--format=zip', '--prefix=' + root + '/', '-o', archive, 'HEAD'], check=True)
-    lock = json.loads(Path('dependencies.lock.json').read_bytes())
-    build = json.loads(Path('PathPony.build.json').read_bytes())
-    with zipfile.ZipFile(archive, 'a', compression=zipfile.ZIP_DEFLATED) as z:
-        for rel in z.namelist():
-            if '/web/data/' in rel or rel.endswith(('.mp4','.db','.dpapi','.pfx','.key','.env')):
-                raise ValueError('Unexpected file: ' + rel)
+    # Use a small explicit runtime list. The separate source archive retains all development files.
+    allowed = ['Start.cmd', 'Desktop.cmd', 'VideoTools.cmd', 'VERSION', 'LICENSE', 'prepare.ps1',
+               'bootstrap.py', 'dependencies.lock.json', '使用说明.txt', 'app']
+    raw = subprocess.check_output(['git', 'archive', '--format=zip', 'HEAD', '--', *allowed])
+    with zipfile.ZipFile(io.BytesIO(raw)) as src, zipfile.ZipFile(
+            archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for item in src.infolist():
+            path = Path(item.filename)
+            if item.is_dir() or path.name.startswith('test_'):
+                continue
+            if set(path.parts) & {'data', 'out', 'raw', 'runtime'} or path.suffix.lower() in (
+                    '.mp4', '.db', '.dpapi', '.pfx', '.key', '.env', '.log', '.sqlite', '.sqlite3'):
+                raise ValueError('Unexpected file: ' + item.filename)
+            z.writestr(root + '/' + item.filename, src.read(item))
+        if src.read('VERSION').decode().strip() != version:
+            raise ValueError('Commit VERSION before packaging')
+        lock = json.loads(src.read('dependencies.lock.json'))
+        build = json.loads(Path('PathPony.build.json').read_bytes())
         for name in ('python','wv'):
             entry = lock[name]
             for src, checksum in entry['files'].items():
@@ -41,6 +53,11 @@ def package():
         z.writestr(root + '/PathPony.exe', binary)
         z.write('PathPony.build.json', root + '/PathPony.build.json')
     with zipfile.ZipFile(archive) as z:
+        files = {n.split('/', 1)[1] for n in z.namelist()}
+        required = {'使用说明.txt', 'app/workbench/features.js', 'app/workbench/home.html',
+                    'app/workbench/lab_stats.py', 'app/TD/runtime/python/python.exe', 'PathPony.exe'}
+        if not required <= files or any(n.startswith(('.github/', 'docs/', 'check_', 'releases/')) for n in files):
+            raise ValueError('Invalid portable layout')
         if z.testzip():
             raise ValueError('ZIP checksum failure')
     digest = sha256(archive.read_bytes())

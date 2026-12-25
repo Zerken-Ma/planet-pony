@@ -1,0 +1,12 @@
+[run]
+relative_files = True
+source =
+    app/workbench
+    app/TD/web
+    app/TD
+omit =
+    */test_*.py
+    */runtime/*
+    */data/*
+[report]
+precision = 2

@@ -9,16 +9,28 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
 foreach ($file in 'app/workbench/home.js','README.md','CHANGELOG.md') {
     if (!(Select-String -LiteralPath $file -Pattern $version -SimpleMatch)) { throw "Missing $version in $file" }
 }
-foreach ($test in 'check_pony.py','check_models.py','check_workspace.py','check_local_admin.py','app/workbench/test_clock_reply.py') {
-    & $python -B -X utf8 $test
-    if ($LASTEXITCODE) { throw "Failed $test" }
+& .\prepare.ps1 -Video -Cache $Cache
+New-Item -ItemType Directory -Force .test-tools | Out-Null
+$wheel = '.test-tools/coverage.whl'
+if ($Cache) {
+    Copy-Item -LiteralPath (Join-Path $Cache 'coverage.whl') -Destination $wheel -Force
+} elseif (!(Test-Path $wheel)) {
+    $url = 'https://files.pythonhosted.org/packages/b1/b1/a75fd25df44eab52d1931e89980d1ada46824c7a3210be0d3c88a44aaa99/coverage-7.10.7-cp313-cp313-win_amd64.whl'
+    curl.exe --fail --location --proto '=https' --retry 2 --max-time 120 --output $wheel $url
+    if ($LASTEXITCODE) { throw 'Failed to download coverage.py' }
 }
+& $python -B -X utf8 run_checks.py
+if ($LASTEXITCODE) { throw 'Python tests or coverage failed' }
 Get-ChildItem -Path app/workbench,app/TD/web/static -Filter *.js -File | ForEach-Object {
     node --check $_.FullName
     if ($LASTEXITCODE) { throw "Invalid script: $_" }
 }
 npm.cmd ci --ignore-scripts --no-audit --no-fund
 if ($LASTEXITCODE) { throw 'Could not install UI test dependencies' }
+npm.cmd run lint
+if ($LASTEXITCODE) { throw 'Lint failed' }
+npm.cmd run typecheck
+if ($LASTEXITCODE) { throw 'Type checking failed' }
 npm.cmd test
 if ($LASTEXITCODE) { throw 'UI test failed' }
 & $python -B -X utf8 bootstrap.py --desktop --build-only

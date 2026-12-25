@@ -1,0 +1,12 @@
+﻿寻径小马 PathPony 2.4.0   |   Windows 10 / 11 x64
+
+1. 在 GitHub Releases 下载后，先用 PowerShell 的 Get-FileHash 核对 ZIP 的 SHA-256。
+   确认来源可信并符合设备策略后，可在 ZIP 的右键属性中勾选“解除锁定”再解压。
+   本版未进行 Windows 代码签名。遇到安全提示时请先确认来源，勿关闭系统防护。
+2. 解压到可写目录后双击 PathPony.exe。需系统 WebView2 Runtime。
+   也可以双击 Start.cmd 在浏览器中使用。不要直接在 ZIP 中打开。
+3. 无密钥可点“离线试用”，在 A/B 实验室中录入作品，默认查看日常复盘。
+   数据采集在偏好设置中配置。TikHub 可能收费，YouTube 使用 Google API 配额。
+4. 处理视频前可双击 VideoTools.cmd 联网安装固定版本的 FFmpeg 和 ffprobe。
+5. 更新前关闭应用并备份整个旧目录。请勿用新版直接覆盖原有目录。
+   项目源码和完整说明见 https://github.com/Zerken-Ma/planet-pony/tree/v2.4.0

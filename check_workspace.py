@@ -33,7 +33,8 @@ def run_isolated():
         env = {k: v for k, v in os.environ.items() if k.upper() in {
             "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATH", "PROGRAMFILES", "PROGRAMDATA"}}
         env.update(PONY_SHARED_DIR=str(root / "shared"), PONY_SCHEDULE="0", TK_DEDUP_NO_BROWSER="1")
-        return subprocess.call([sys.executable, "-B", "-X", "utf8", str(child),
+        runner = [str(source.with_name("run_checks.py"))] if "coverage" in sys.modules else []
+        return subprocess.call([sys.executable, "-B", "-X", "utf8", *runner, str(child),
                                 "--disposable", *sys.argv[1:]], cwd=root, env=env)
 
 
