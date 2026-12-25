@@ -729,7 +729,7 @@ function ponyFloatSync(chat){
    if(kind==='fire')fire=petFireworks(reduce);
    function draw(now){
     const t=Math.max(0,(now-start)/1000),p=t/duration;
-    if(p>=1||!W.me?.user||W.exiting||button.hidden||document.body.classList.contains('viewScenery'))return stop();
+    if(p>=1||!W.me?.user||W.exiting||button.hidden)return stop();
     if(kind==='fire')fire?.draw(t);
     else{
      const phase=kind==='egg'?clamp((t-.8)/4.5,1):p;

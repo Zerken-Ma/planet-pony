@@ -1,18 +1,13 @@
-function usagePending(p){return p.usage_state==='queued'||p.usage_state==='sent'}
 function usageNote(p){
- if(usagePending(p))return (p.usage_target?'暂停':'恢复')+'待同步';
- if(['failed','rejected','conflict'].includes(p.usage_state))return '未生效，请刷新后重试';
  return p.paused?'保留历史 · 已停止采集':p.issue||'';
 }
 function personActions(x){
  if(!x.id)return boss()?wbtn('profile:'+x.reg_id,'补全','minor'):'';
  const detail=wbtn('profile:'+x.reg_id,'资料','minor');
- if(x.profile_only)return detail;
  const title=x.label||x.handle;
  const label=x.paused?'恢复使用':'暂停使用';
- const pause=x.archived||W.me.user.role==='reader'?'':wbtn('usage:'+x.id,usagePending(x)?'待同步':label,'minor usageBtn'+(x.paused?' resumeBtn':''),!x.can_pause||usagePending(x),!x.can_pause?'请先同步支持暂停的团队版本':label+'「'+title+'」 · '+(x.paused?'从下一轮继续采集':'停止后续采集，账号和历史保留'));
- const scope=W.me.collector?'团队登记':'仅本机，团队采集不变';
- const archive=!boss()?'':x.archived&&x.source_archived?'<small>由采集机恢复</small>':wbtn((x.archived?'recoverOne:':'archiveOne:')+x.id,x.archived?'移回列表':'归档','minor archiveOne'+(x.archived?' recoverOne':''),usagePending(x),scope+' · 保留历史记录');
+ const pause=!x.can_pause?'':wbtn('usage:'+x.id,label,'minor usageBtn'+(x.paused?' resumeBtn':''),false,label+'「'+title+'」 · '+(x.paused?'从下一轮继续采集':'停止后续采集，账号和历史保留'));
+ const archive=!boss()?'':wbtn((x.archived?'recoverOne:':'archiveOne:')+x.id,x.archived?'移回列表':'归档','minor archiveOne'+(x.archived?' recoverOne':''),false,'本机登记'+' · 保留历史记录');
  return '<div class="personActions">'+detail+pause+archive+'</div>';
 }
 function refreshPeopleRows(){
@@ -24,7 +19,7 @@ function refreshPeopleRows(){
 }
 async function changeUsage(id){
  const x=W.me.people.find(p=>p.id===id);
- if(!x?.can_pause||usagePending(x)||W.changingPerson)return;
+ if(!x?.can_pause||W.changingPerson)return;
  W.changingPerson=true;
  try{
   const result=await workAPI('business',{action:'pauseAccount',aid:id,epoch:x.pause_epoch,paused:!x.paused,identity:[x.platform,x.handle,x.public_handle]});
@@ -41,12 +36,7 @@ function peopleViews(status){
  $('personCounts').textContent=registrationCounts(count,drafts);
  const view=['paused','archived'].includes(status)?status:'live';
  $('usageTabs').innerHTML=[['live','账号列表',count+drafts],['paused','已暂停',paused],['archived','归档仓库',arch]].map(([key,title,n])=>wbtn('peopleView:'+key,title+' <b>'+n+'</b>','usageTab'+(view===key?' current':''))).join('');
- $('usageHelp').textContent=view==='archived'?'归档账号不再采集。移回列表后保留原暂停状态。':(W.me.collector?'暂停立即对全队生效':'团队账号由采集机确认后全队生效')+'，保留账号和历史。';
- clearTimeout(W.usageTimer);
- if(a.some(usagePending))W.usageTimer=setTimeout(async()=>{
-  if(W.page!=='people'||!$('personQuery'))return;
-  try{if(!W.changingPerson&&await syncMe())refreshPeopleRows()}catch{flash('暂时无法读取同步状态，请稍后刷新。')}
- },8000);
+ $('usageHelp').textContent=view==='archived'?'归档账号不再采集。移回列表后保留原暂停状态。':'暂停会停止后续采集，保留账号和历史。';
 }
 async function changeOnePerson(id,archive){
  const x=W.me.people.find(r=>r.id===id);
@@ -65,7 +55,7 @@ async function changeOnePerson(id,archive){
    peopleRows(W.personPage);
    $('peopleRows').querySelector('.sheetTable')?.scrollTo(left,top);
   }
-  flash((archive?'已归档':'已恢复')+'「'+(x.label||x.handle)+'」'+(x.origin==='团队同步'?'，仅对本机生效。':'。')+(archive?'可在「归档仓库」移回列表。':''));
+  flash((archive?'已归档':'已恢复')+'「'+(x.label||x.handle)+'」'+'。'+(archive?'可在「归档仓库」移回列表。':''));
  }finally{W.changingPerson=false}
 }
 function registrationCounts(n,m){return (n+m)+' 个账号 · '+directoryRows().filter(p=>!p.archived&&!p.paused).length+' 个使用中'+(m?' · '+m+' 个待核对':'')}
@@ -90,7 +80,7 @@ function peopleRows(page=0){
  const platformIndex=p=>{const n=platforms.indexOf(p);return n<0?platforms.length:n};
  W.filtered.sort((a,b)=>platformIndex(a.platform)-platformIndex(b.platform)||
    String(a.label||a.handle||'').localeCompare(String(b.label||b.handle||''),'zh-CN',{numeric:true})||a.reg_id-b.reg_id);
- W.pickable=W.filtered.filter(r=>r.id&&!r.profile_only&&!r.source_archived&&!usagePending(r));
+ W.pickable=W.filtered.filter(r=>r.id);
  const selectable=new Set(W.pickable.map(r=>r.id));
  for(const i of W.chosen)if(!selectable.has(i))W.chosen.delete(i);
  page=Math.max(0,Math.min(page,Math.ceil(W.filtered.length/25)-1));W.personPage=page;const slice=W.filtered.slice(page*25,page*25+25);
@@ -99,7 +89,7 @@ function peopleRows(page=0){
    const title=x.label||x.handle||'待填写名称';
    return [boss()&&selectable.has(x.id)?`<input type="checkbox" data-person="${x.id}" aria-label="选择 ${esc(title)}" ${W.chosen.has(x.id)?'checked':''}>`:'',
    `<div class="cut accountCell">${publicLink(x.profile_url,title,'打开账号主页','acctName')}${x.handle?'<small class="acctName">@'+esc(x.public_handle||x.handle)+'</small>':'<small>暂未关联</small>'}</div>`,personBrand(x.platform),esc(x.owner||'待填写'),
-   `<span class="badge ${!x.id||x.archived||x.paused||usagePending(x)?'orange':''}">${!x.id?'待核对':x.archived?'已归档':x.paused?'已暂停':'使用中'}</span><small>${esc(usageNote(x))}</small>`,x.influencer?'<span class="badge">合作账号</span>'+(x.origin==='团队同步'?'<small>团队同步</small>':''):esc(x.origin),personActions(x)]
+   `<span class="badge ${!x.id||x.archived||x.paused?'orange':''}">${!x.id?'待核对':x.archived?'已归档':x.paused?'已暂停':'使用中'}</span><small>${esc(usageNote(x))}</small>`,x.influencer?'<span class="badge">合作账号</span>':esc(x.origin),personActions(x)]
  })):empty('没有符合条件的账号');
  $('personPages').innerHTML=`${wbtn('personPage:'+(page-1),'上一页','btn light',!page)}<small>${page+1} / ${Math.ceil(W.filtered.length/25)||1}</small>${wbtn('personPage:'+(page+1),'下一页','btn light',(page+1)*25>=W.filtered.length)}`;
  if($('selectPage')){
@@ -122,72 +112,9 @@ async function updatePeople(args){
  flash(args.edit==='register'?`已登记 ${out.inserted} 个，跳过重复 ${out.same} 个`:args.edit==='saveRegistration'?(out.issue?'已保存，'+out.issue+'。可在「待核对」中补全。':'资料已保存。看板按账号登记统计。'):`已更新 ${out.modified} 个账号。`);
 }
 const regFields=[['name','账号名称','显示的名称或 @账号名'],['principal','负责人','选择或输入负责人'],['subject','账号内容','例如旅行、美食'],['platform','分发平台'],['homepage','主页链接','粘贴平台账号主页，自动识别账号'],['launched','启动时间','年/月/日'],['initial','账号初始粉丝量','例如 0 或 1250']];
-function directoryRows(){return W.me.people.concat(W.me.directory||[])}
-let cardSession=null;
-function coverTeamFields(){
- const state=cardSession;
- if(!state)return;
- clearTimeout(state.timer);
- state.seq++;
- state.visible='';
- for(const output of state.root.querySelectorAll('[data-card-value]'))output.textContent='••••••••';
- for(const btn of state.root.querySelectorAll('[data-w^="cardField:"]')){
-  btn.disabled=false;btn.textContent='查看';btn.setAttribute('aria-pressed','false');
- }
-}
-function dropTeamCard(){
- coverTeamFields();
- cardSession=null;
-}
-window.addEventListener('pagehide',dropTeamCard);
-window.addEventListener('blur',coverTeamFields);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)coverTeamFields()});
-async function revealTeamField(field){
- const state=cardSession;
- if(!state||!state.root.isConnected||!$('panel').open||!['email','password','factor'].includes(field))return;
- const btn=state.root.querySelector('[data-w="cardField:'+field+'"]');
- const output=state.root.querySelector('[data-card-value="'+field+'"]');
- if(!btn||!output)return;
- const hide=state.visible===field;
- coverTeamFields();
- if(hide)return;
- const seq=state.seq;
- btn.disabled=true;btn.textContent='核验中';
- try{
-  const data=await workAPI('teamProfile',{id:state.id,key:state.key,field});
-  if(cardSession!==state||seq!==state.seq||!state.root.isConnected||!$('panel').open||document.hidden)return;
-  output.textContent=data.value;
-  state.visible=field;
-  btn.textContent='隐藏';btn.setAttribute('aria-pressed','true');
-  state.timer=setTimeout(coverTeamFields,30000);
- }catch(e){
-  if(state===cardSession&&state.seq===seq){coverTeamFields();flash(e.message)}
- }finally{btn.disabled=false}
-}
-async function showTeamCard(item){
- const id=item.reg_id,version=W.version;
- const r=await workAPI('teamProfile',{id});
- if(W.page!=='people'||version!==W.version)return;
- dropTeamCard();
- const cell=(t,v)=>'<div><small>'+t+'</small><strong>'+esc(v==null||v===''?'未填写':String(v))+'</strong></div>';
- const row=([k,title])=>{
-  const saved=r.fields[k]==='saved';
-  const content=saved?'<output data-card-value="'+k+'">••••••••</output>'+wbtn('cardField:'+k,'查看','minor',false,'查看或隐藏'+title):'<small>'+({empty:'未填写',unavailable:'等待团队同步',error:'请在采集机重新保存'}[r.fields[k]]||'暂不可用')+'</small>';
-  return '<div class="teamLoginLine"><b>'+title+'</b>'+content+'</div>';
- };
- const edit=boss()?wbtn('editProfile:'+id,r.remote?'编辑本机资料':'编辑资料','btn light'):'';
- popup('profile','账号资料','<section class="teamProfileCard" id="teamProfileCard">'+
-  '<header>'+brand(r.platform)+'<div><strong>'+publicLink(r.homepage,r.name||r.handle,'打开账号主页','acctName')+'</strong><small>@'+esc(r.handle)+'</small></div><span class="badge">全员可查看</span></header>'+
-  '<div class="teamFacts">'+cell('负责人',r.principal)+cell('账号内容',r.subject)+cell('启动时间',r.launched)+cell('初始粉丝量',r.initial)+'</div>'+
-  '<small>仅显示账号公开资料和工作分工，不收集平台登录信息。</small></section>');
- const root=$('teamProfileCard');
- cardSession={id,key:r.key,root,seq:0};
- $('panel').addEventListener('close',()=>{if(cardSession?.root===root)dropTeamCard()},{once:true});
-}
-async function profile(id=0,editing=false){
+function directoryRows(){return W.me.people}
+async function profile(id=0){
  const item=directoryRows().find(x=>x.reg_id===id);
- if(item?.team_card&&(!editing||!boss()))return showTeamCard(item);
- dropTeamCard();
  if(!boss()){
    if(!item)return;
    return popup('profile','账号资料',brand(item.platform)+publicLink(item.profile_url,item.label,'打开账号主页','acctName')+kv('账号','@'+(item.public_handle||item.handle))+kv('负责人',item.owner||'待填写')+kv('账号内容',item.subject||'待填写')+(item.archived?'':wbtn('byPerson:'+item.id,'看这个账号')))

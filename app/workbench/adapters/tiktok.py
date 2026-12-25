@@ -110,40 +110,6 @@ class PlatformAdapter(BaseAdapter):
                 raise exc
             yield from fallback
 
-            def parse_app(payload):
-                d = payload.get('data', {})
-                items = d.get('aweme_list')
-                if items is None:
-                    items = d.get('itemList')
-                if items is None:
-                    raise APIError('TikTok app posts response missing list')
-                if not items:
-                    return [], None
-                result = []
-                for x in items:
-                    stats = x.get('stats', {})
-                    pid = x.get('aweme_id', x.get('id'))
-                    result.append(dict(
-                        platform_post_id=str(pid),
-                        url=f"https://www.tiktok.com/@{self.handle}/video/{pid}",
-                        title=x.get('desc'),
-                        published_at=iso(x.get('create_time', x.get('createTime'))),
-                        duration_seconds=(x.get('video') or {}).get('duration'),
-                        views=number(stats.get('play_count', stats.get('playCount'))),
-                        likes=number(stats.get('digg_count', stats.get('diggCount'))),
-                        comments_count=number(stats.get('comment_count', stats.get('commentCount'))),
-                        shares=number(stats.get('share_count', stats.get('shareCount'))),
-                        saves=number(stats.get('collect_count', stats.get('collectCount')))))
-                more = d.get('has_more', d.get('hasMore'))
-                nxt = d.get('max_cursor', d.get('cursor')) if more else None
-                if more and nxt is None:
-                    raise APIError('TikTok app missing pagination cursor')
-                return result, nxt
-
-            yield from self.pages('/api/v1/tiktok/app/v3/fetch_user_post_videos',
-                                  {'sec_user_id': profile['secUid'], 'count': 20},
-                                  parse_app, cursor, 'max_cursor')
-
     def iter_comments(self, post, cursor=None):
         def parse(p):
             d=p.get('data',{})

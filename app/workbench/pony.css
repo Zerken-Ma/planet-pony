@@ -1,7 +1,7 @@
 #shell.hideAI #nav #restore{display:flex!important}
 #assistant #messages small.ponyDuration{display:block;margin:7px 0 0;color:#58728a;font-size:11.5px;font-weight:400;line-height:1.4;letter-spacing:.1px;white-space:normal}
 #assistant .ponyLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#ponyFloat[hidden],#petPanel[hidden],#petRecall[hidden],#petBye[hidden],body.viewScenery :is(#ponyFloat,#petPanel,#petRecall,#petBye){display:none!important}
+#ponyFloat[hidden],#petPanel[hidden],#petRecall[hidden],#petBye[hidden]{display:none!important}
 #ponyFloat{
  position:fixed;z-index:38;isolation:isolate;display:grid;place-items:center;width:min(var(--petSize,104px),32vw,32vh);height:min(var(--petSize,104px),32vw,32vh);
  padding:0;min-height:0;appearance:none;border:0;border-radius:0;box-sizing:border-box;

@@ -129,22 +129,6 @@ def yt_public(p):
     return card(p,YT,'热门视频 · 音乐、电影和游戏',YT_SOURCE,'https://www.youtube.com/',dt,entries,
                 note,label='响应',region=market(p))
 
-def yt_assistant(p):
-    # Team members consume only an already synchronized, dated official chart.
-    import syncdesk
-    if syncdesk.collector():return yt_public(p)
-    import hotboard
-    seed=p.get('seed','').casefold()
-    for board in hotboard.status()['groups']:
-        if board['code']!='youtube' or not hotboard.official_board(board):continue
-        if board.get('region')!=w.REGIONS[p['region']][0]:continue
-        dt=datetime.strptime(board['asOf'],'%Y-%m-%d %H:%M').replace(tzinfo=w.CN)
-        if not w.valid_stamp(dt,w.clock(),p):continue
-        entries=[row(r['text'],r['url']) for r in board['rows'] if seed in r['text'].casefold()]
-        return card(p,YT,'热门视频 · 音乐、电影和游戏',YT_SOURCE,board['url'],dt,entries,
-                    '团队已同步的官方热门视频。时间为采集机查询时间，关键词仅筛选标题。',
-                    label='响应',region=market(p))
-    raise ValueError()
 def ig_public(p):
     if not p['default']:raise ValueError()
     url='https://superkreator.ai/trending'
@@ -217,7 +201,7 @@ def collect(p,cfg=None):
                 if ok:tasks.append((public,(name,p,lambda pp,fn=fn:extract_tiktok(pp,fn))))
         elif name==IG and p['default'] and not p['seed']:tasks.append((public,(name,p,ig_public)))
         elif name==X:tasks.append((public,(name,p,x_public)))
-        elif name==YT:tasks.append((public,(name,p,yt_assistant)))
+        elif name==YT:tasks.append((public,(name,p,yt_public)))
         if name==FB or name==IG and not p['default'] or name!=YT and p['seed'] and not p['related']:
             for mode in ('en','zh'):tasks.append((coverage,(name,p,mode)))
     received=w.jobs(tasks,11)
@@ -237,7 +221,7 @@ def collect(p,cfg=None):
             if p['related'] and name in eligible and name not in hubs:msg='查询「'+p['seed']+'」需在偏好设置中配置并启用 TikHub 趋势查询。'
             if name==IG and not p['default']:msg='Instagram 标签样本不分地区，未用它代替指定地区的数据。'
             if name==FB:msg='没有可核验的 Facebook 站内热榜，本次也没有符合时间范围的公开报道。'
-            if name==YT:msg='未取得匹配的 YouTube 官方热门视频。请核对地区、关键词或采集机的 API 配置。'
+            if name==YT:msg='未取得匹配的 YouTube 官方热门视频。请核对地区、关键词或本机的 API 配置。'
             picked=unavailable(name,msg)
         if name==TT and p['daily'] and picked['rows'] and picked['title']!='每日趋势搜索词':
             warning+='未取得指定地区的每日搜索榜，以下仅为标签。' if not p['default'] else '未取得每日热搜，以下仅为标签。'

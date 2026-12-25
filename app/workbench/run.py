@@ -1,8 +1,6 @@
-"""Single-process Ark workspace. Shared TD port, session and media access control."""
+"""Single-process PathPony workspace. Shared TD port, session and media access control."""
 import sys,os
-# Legacy TD shared-key settings have no place in a signed-in desktop session.
-for _key in ('APP_GATEWAY_KEY_FILE','TK_DEDUP_KEY_FILE','TK_DEDUP_SHARED_KEY_FILE'):
-    os.environ.pop(_key,None)
+# Use credentials supplied in PathPony settings, not inherited shell credentials.
 for _name in ('ARK_RUNNINGHUB_API_KEY','TIKHUB_API_KEY','YOUTUBE_API_KEY'):
     os.environ.pop(_name,None)
 from pathlib import Path
@@ -15,10 +13,10 @@ import ingest,report,editor,webbrowser,subprocess,types,importlib,modelhub
 from http.server import ThreadingHTTPServer
 from urllib.parse import urlparse
 from contextlib import contextmanager
-import agent,hotboard,alignment,briefing,syncdesk,business,creative,radar,systemdesk
+import agent,hotboard,alignment,briefing,business,creative,radar,systemdesk
 
 HOST_KEY=os.environ.pop('ARK_WINDOW','')
-def desktop_shortcut(admin):
+def desktop_shortcut():
     """Pin only the current packaged Ark to this Windows user's actual Desktop."""
     target=HERE.parent.parent/'PathPony.exe'
     if os.name!='nt' or HERE.parent.name!='app' or not target.is_file() or target.resolve()!=target:
@@ -128,10 +126,6 @@ class Handler(server.Handler):
         cookies.load(self.headers.get('Cookie',''))
         self.sid=cookies['ark_sid'].value if 'ark_sid' in cookies else ''
         return user(self.sid)
-    def send_header(self,keyword,value):
-        if keyword.lower()=='cache-control' and getattr(getattr(self,'_request_url',None),'path','')=='/api/work/teamProfile':
-            value='no-store'
-        return super().send_header(keyword,value)
     def end_headers(self):
         if hasattr(self,'cookie'):
             self.send_header('Set-Cookie','ark_sid='+self.cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+('43200' if self.cookie else '0'))
@@ -162,10 +156,13 @@ class Handler(server.Handler):
             self.send_header('Content-Length','0')
             self.end_headers()
             return
-        if path in {f'/season-{n}.mp4' for n in ('spring','summer','autumn','winter','lunch','taiwan','paris','santorini','banff','lofoten')}:
-            if not self._check_local_source():return
-            self._serve_file(HERE/path[1:],download=False);return
-        if path in ('/lab.js','/lab.css','/seasons.js','/horizon.css','/pony.css','/season-spring.png','/season-summer.png','/season-autumn.png','/season-winter.png','/season-lunch.png','/season-taiwan.png','/season-paris.png','/season-santorini.png','/season-banff.png','/season-lofoten.png','/business.js', '/business.css', '/creative.js', '/creative.css', '/radar.js', '/radar.css', '/systemdesk.js', '/systemdesk.css') or path in ('/','/ark.html','/home.html','/home.js','/home.css','/desk.js','/studio.js','/theme.js','/splitter.js','/keywords.js','/operations.js','/desktop.js'):
+        if path in (
+                '/', '/ark.html', '/home.html', '/home.js', '/home.css', '/desk.js', '/studio.js',
+                '/theme.js', '/trends.js', '/guide.js', '/splitter.js', '/keywords.js', '/operations.js', '/workspace.js',
+                '/tdquick.js', '/livechat.js', '/wardrobe.js', '/agentchat.js', '/people.js',
+                '/history.js', '/channels.js', '/lab.js', '/lab.css', '/horizon.css', '/pony.css',
+                '/business.js', '/business.css', '/creative.js', '/creative.css', '/radar.js',
+                '/radar.css', '/systemdesk.js', '/systemdesk.css'):
             if not self._check_local_source():return
             html=path in ('/','/ark.html','/home.html')
             self._send_file(HERE/('home.html' if html else path[1:]),inject_token=html);return
@@ -217,25 +214,22 @@ class Handler(server.Handler):
             self.cookie='';return True
         if u:systemdesk.bind(u)
         if op=='init':
+            import yt_official
             if not u:return {'login':True}
             with connection() as c:
                 people=roster(c,u,archived=True)
                 business.usage_status(c,u,people)
                 members=query(c,'select id,name,role,enabled from members order by id') if u['role']=='owner' else [u]
-                return {'user':u,'summaryOnly':systemdesk.summary_only(c,u),'canPatch':bool(business.patch_mode(c,u)),'collector':u['role']=='owner' and syncdesk.collector(),'people':people,'directory':registry.team_directory(c,u,people),'drafts':registry.extras(c) if u['role']=='owner' else [],'members':members,'secure':locked(c),'until':today().isoformat(),
+                return {'user':u,'summaryOnly':systemdesk.summary_only(c,u),'canPatch':bool(business.patch_mode(c,u)),'collector':u['role']=='owner','youtubeReady':u['role']=='owner' and yt_official.ready(),'people':people,'drafts':registry.extras(c) if u['role']=='owner' else [],'members':members,'secure':locked(c),'until':today().isoformat(),
                  'alignment':u['role']=='owner' and alignment.present(),'historical':has_source(),'now':stamp(),'configured':u['role']!='reader' and modelhub.describe(modelhub.read(u['id']))['configured']}
         if not u:raise PermissionError
         if op=='lab':
             if u['role'] not in ('staff','owner'):raise PermissionError
             import lab
             return lab.dispatch(u,d,td_space(u['id']))
-        if op=='teamProfile':
-            result=registry.team_profile(u,d)
-            if self.identity()!=u:raise PermissionError
-            return result
         if op=='desktopShortcut':
             if not HOST_KEY or u['role'] not in ('owner','staff'):raise PermissionError()
-            return desktop_shortcut(syncdesk.collector())
+            return desktop_shortcut()
         if op.startswith('agent/'):
             if u['role'] not in ('owner','staff'):raise PermissionError()
             return agent.dispatch(u,self.sid,td_space(u['id']),op[6:],d,ai_activity)
@@ -247,14 +241,15 @@ class Handler(server.Handler):
                     raise ValueError('当前仍有 TD 任务运行，请在完成后更改个人模型。')
                 return modelhub.configure(u['id'],d)
         if op=='brief':return briefing.dispatch(u,d,ai_activity)
-        if op in ('keywordPlan','plan','begin','stop') and not syncdesk.collector():raise PermissionError()
-        if op=='internet':
-            import teamsync
-            return teamsync.dispatch(u,d)
+        if op in ('keywordPlan','plan','begin','stop') and u['role']!='owner':raise PermissionError()
+        if op=='youtubeKey':
+            if u['role']!='owner':raise PermissionError()
+            import yt_official
+            return yt_official.configure(d)
         if op=='youtubePublic':
             import yt_channels
             return yt_channels.view(u,d)
-        if op=='keywords':return hotboard.status(u['role']=='owner' and syncdesk.collector())
+        if op=='keywords':return hotboard.status(u['role']=='owner')
         if op=='keywordPlan':return hotboard.action(u,self.sid,d)
         if op=='feed':
             with connection() as c:return feed.status(c)
@@ -366,9 +361,7 @@ def main():
             if not os.getenv('TK_DEDUP_NO_BROWSER'):webbrowser.open(f'http://127.0.0.1:{port}/')
             return
     for name in ('out','raw','bgm','bgm_synth'):(HERE.parent/'TD'/name).mkdir(exist_ok=True)
-    syncdesk.startup()
     init()
-    # No imported roster.
     agent.st.init()
     for i in range(int(os.getenv('ARK_LOCAL_PORT','18660')),int(os.getenv('ARK_LOCAL_PORT','18660'))+32):
         try:svc=WorkspaceServer((server.HOST,i),Handler);break
@@ -378,7 +371,6 @@ def main():
     (DATA/'port.txt').write_text(str(i),encoding='ascii')
     url=f'http://127.0.0.1:{i}/'
     print('PathPony已启动　'+url,flush=True)
-    threading.Thread(target=systemdesk.worker,daemon=True).start()
     if os.getenv('PONY_SCHEDULE')=='1':
         threading.Thread(target=radar.worker,daemon=True).start()
         threading.Thread(target=ingest.queue.schedule,daemon=True).start()

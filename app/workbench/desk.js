@@ -25,14 +25,14 @@ async function capturePage(n){
  if(!nowPage('capture',n))return;
  const watched=W.me.people.filter(r=>r.watched&&!r.archived);
  const linked=W.report?.feed?.mode==='live';
- const countdown=linked?'本机采集库直连 · 每日 08:00':p.enabled?`每日 08:${String(p.minute).padStart(2,'0')} · 运行期间执行`:'自动采集已关闭';
+ const countdown=!x.scheduled?'工作台定时任务未开启':linked?'本机采集库直连 · 每日 08:00':p.enabled?`每日 08:${String(p.minute).padStart(2,'0')} · 运行期间执行`:'自动采集已关闭';
  $('page').innerHTML=panelTitle('数据采集','工作空间所有者管理采集名单、任务和回执',(W.me.historical?wbtn('ledger','历史库'):'')+wbtn('keywords','热词采集')+wbtn('plan',I('calendar')+'采集计划')+`<span id="beginCapture">${x.running?wbtn('cancelCap','取消本批','btn light'):wbtn('prepareCap',I('play')+'立即采集','btn primary')}</span>`)+
- '<div id="teamNet"></div>'+`<section class="card section"><div class="bar"><h3>${countdown}</h3><div class="fill"></div>${wbtn('page:people','管理名单 →','minor')}</div>
+ `<section class="card section"><div class="bar"><h3>${countdown}</h3><div class="fill"></div>${wbtn('page:people','管理名单 →','minor')}</div>
  ${linked?`<p class="sub">YouTube 按频道查看官方数据，其他平台沿用原采集流程。已登记 ${W.me.people.filter(r=>!r.archived).length} 个账号。下方为额外手动采集与补采，请勿重复开采。</p>`:''}
  <p class="sub">YouTube 官方接口 · ${x.youtube_ready?'已配置':'尚未配置'}　·　有效登记 ${x.watch} 个账号　·　YouTube 核对全部公开作品，其他平台采集近 30 天</p>
  <p class="sub">${x.running?`<b>${x.phase?`第 ${x.phase} 轮复跑`:'首轮采集'}中</b> · `:''}${captureRules(x)}</p>
- <div class="sub">北京时间 08:00 起的首条有效记录进入看板，10:00 以后标记为非准点实采。已接入原工作流时，无需重复开采。</div>
- ${!x.ready?`<div class="warn bar">非 YouTube 平台尚未配置 TikHub。${wbtn('settings','去设置 →','minor')}</div>`:''}</section>
+ <div class="sub">北京时间 08:00 起的首条有效记录进入看板，10:00 以后标记为非准点实采。</div>
+ ${!x.ready||!x.youtube_ready?`<div class="warn bar">${!x.ready?'TikTok、Instagram 和 X 需配置 TikHub。':''}${!x.youtube_ready?'YouTube 需配置 Google API 密钥。':''}${wbtn('captureKeys','配置采集 →','minor')}</div>`:''}</section>
  ${officialPanel()}<div class="cardGrid">${platforms.map((platform,i)=>{
  const current=details.filter(r=>r.platform===platform),total=watched.filter(r=>r.platform===platform).length;
  return `<section class="card section">${brand(platform)}<strong>${linked?W.me.people.filter(r=>!r.archived&&r.platform===platform).length:total} <small>${linked?'个已登记':'个在采'}</small></strong><small>${current.length?`本批 ${current.filter(v=>v.state==='done').length} / ${current.length} 通过 · ${current.reduce((a,r)=>a+(r.valid_count||0),0)} 条作品有值`:linked?'有效登记 '+total+' 个':'本批暂无任务'}</small><div>${wbtn('prepareCap:'+platform,'单独采集 →','minor',!!x.running||!total)}</div></section>`}).join('')}</div>
@@ -40,13 +40,12 @@ async function capturePage(n){
  ${x.runs.length?table(['批次','执行时间','类型','状态','已完成','请求次数','操作'],x.runs.map(j=>['ARK-'+j.id,brief(j.opened),{manual:'手动',auto:'定时',youtube:'YouTube 官方',retry:'补采'}[j.mode],badgeText(j.state),j.success+' / '+j.total,j.request_cap?j.counted+' / '+j.request_cap:j.counted,wbtn('receipt:'+j.id,'查看回执','minor')])):empty('还没有PathPony自采批次',wbtn('page:people','选择要采集的账号','btn light'))}</section>
  ${W.report?.source?`<section class="card section"><div class="bar"><h3>历史数据核验</h3><div class="fill"></div>${wbtn('issues','查看未计入账号','minor')}</div><p class="sub">当前看板 ${brief(W.report.start)} 至 ${brief(W.report.end)}，可比账号 ${W.report.overall.comparable_accounts} 个，拦截归零 ${W.report.overall.rejected_zero} 个。</p>${Object.entries(W.report.receipts).map(([day,files])=>kv(day,files.length?files.length+' 份回执，共 '+files.reduce((n,r)=>n+r.failed,0)+' 次失败，'+files.reduce((n,r)=>n+r.rejected_zero,0)+' 次拒绝归零':'未找到回执')).join('')}</section>`:''}`;
  void showOfficial(W.ytSelected||0);
- void teamPanel(n);
  if(x.running){clearTimeout(W.poll);W.poll=setTimeout(()=>capturePage(n).catch(e=>flash(e.message)),1800)}
 }
 function editPlan(){
  const p=W.capture.plan;
  popup('plan','采集计划',`<label class="check"><input id="auto" type="checkbox" ${p.enabled?'checked':''}>开启每天自动采集</label>
- <p class="sub">仅在PathPony运行期间触发，程序需在北京时间 10:00 前开启。请确认旧系统不会在相同时间重复采集。该计划用于其他平台。YouTube 官方采集单独在每天 08:00 运行。</p>
+ <p class="sub">${W.capture.scheduled?'运行期间按计划执行，请在北京时间 10:00 前打开应用。':'当前只保存计划。设置 PONY_SCHEDULE=1 后重新启动才能执行工作台定时任务。'}该计划用于其他平台。YouTube 官方采集单独在每天 08:00 运行。</p>
  <label>计划时间（北京时间 08 点）<input type="time" id="clock" value="08:${String(p.minute).padStart(2,'0')}" min="08:00" max="08:59"></label>
  <p class="sub">作品不设页数上限。遇到分页异常保留已采数据，未完成的账号将显示在回执中。</p>
  ${wbtn('savePlan','保存采集计划','btn primary')}`);
@@ -107,8 +106,6 @@ async function deskAction(k,a){
  case 'usageRefresh':if(await syncMe())refreshPeopleRows();break;
  case 'personPage':peopleRows(id);break;
  case 'archiveOne':case 'recoverOne':return changeOnePerson(id,k==='archiveOne');
- case 'cardField':return revealTeamField(a);
- case 'editProfile':if(boss())return profile(id,true);break;
  case 'profile':return profile(id);
  case 'register':return profile();
  case 'saveReg':return saveReg();

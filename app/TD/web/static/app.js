@@ -146,7 +146,6 @@ const elRaw = {
   rewrite: pickId('btn-rewrite'),
   copyMeta: pickId('copy-meta'),
   footer: pickId('footer'),
-  bgMeteor: pickId('bg-meteor'),
 };
 
 // 缺失的引用一律返回哑节点，页面结构改动时只降级、不抛错
@@ -262,59 +261,6 @@ async function api(method, url, body) {
     data.error = '请求失败（HTTP ' + response.status + '）';
   }
   return data;
-}
-
-// ===== 背景流星雨（轻量，无依赖，≤60 行） =====
-function startMeteorShower() {
-  const canvas = el.bgMeteor;
-  if (!canvas || typeof canvas.getContext !== 'function') return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const media = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  if (media && media.matches) { canvas.style.display = 'none'; return; }
-  const COUNT = 32;
-  const drops = [];
-  let width = 0, height = 0, rafId = 0, running = false;
-  function resize() {
-    const ratio = window.devicePixelRatio || 1;
-    width = canvas.clientWidth || window.innerWidth;
-    height = canvas.clientHeight || window.innerHeight;
-    canvas.width = Math.max(1, Math.round(width * ratio));
-    canvas.height = Math.max(1, Math.round(height * ratio));
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  }
-  function spawn(initial) {
-    return { x: Math.random() * (width + 200) - 100,
-             y: initial ? Math.random() * height : -60 - Math.random() * 120,
-             len: 40 + Math.random() * 90, speed: 1.6 + Math.random() * 2.6,
-             alpha: 0.1 + Math.random() * 0.35 };
-  }
-  function draw() {
-    if (!running) return;
-    ctx.clearRect(0, 0, width, height);
-    drops.forEach(function (drop, index) {
-      const grad = ctx.createLinearGradient(drop.x, drop.y, drop.x - drop.len, drop.y + drop.len);
-      grad.addColorStop(0, 'rgba(190,220,255,' + drop.alpha + ')');
-      grad.addColorStop(1, 'rgba(190,220,255,0)');
-      ctx.strokeStyle = grad; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(drop.x, drop.y);
-      ctx.lineTo(drop.x - drop.len, drop.y + drop.len); ctx.stroke();
-      drop.x += drop.speed; drop.y += drop.speed * 1.25;
-      if (drop.y - drop.len > height || drop.x - drop.len > width + 120) {
-        drops[index] = spawn(false);
-      }
-    });
-    rafId = window.requestAnimationFrame(draw);
-  }
-  function play() { if (!running) { running = true; rafId = window.requestAnimationFrame(draw); } }
-  function pause() { running = false; if (rafId) window.cancelAnimationFrame(rafId); rafId = 0; }
-  resize();
-  for (let index = 0; index < COUNT; index += 1) drops.push(spawn(true));
-  window.addEventListener('resize', resize, { passive: true });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) pause(); else play();
-  });
-  play();
 }
 
 function notice(text, kind) {
@@ -2821,7 +2767,6 @@ async function adoptRunning() {
 async function init() {
   bindEvents();
   setupEmbedded();
-  if(!embedded)startMeteorShower();
   renderFiles();
   renderStats();
   refreshStart();

@@ -28,7 +28,6 @@ function showSettings(message){
  const modelField=(key,title,hint)=>`<label>${title}<input id="ai-${key}" list="ponyModels" data-use="${key}" maxlength="180" autocomplete="off" spellcheck="false" placeholder="${hint}"></label>`;
  popup('config','模型与个人设置',`<section id="myAI">
  <div class="whoAi"><div><b>${esc(W.me.user.name)}</b>　<span class="aFlag ${a.configured?'active':''}">${a.configured?'当前 · '+esc(a.effective.assistant):'未连接模型'}</span></div>${boss()?'<button type="button" id="arkDesktopLink" class="minor">创建桌面快捷方式</button>':''}</div>
- ${W.me.user.id===1&&boss()?'<section id="netJoin" aria-live="polite"></section>':''}
  ${a.legacy?`<div class="aiNotice">${esc(a.legacy)}</div>`:''}
  <section class="modelArea">
  <div class="aiGrid serviceGrid"><label>模型服务<select id="aiService">${options([['','请选择服务商'],...a.services.map(s=>[s.id,s.label+(a.profiles[s.id]?' · 已保存':'')])],current)}</select></label>
@@ -49,6 +48,9 @@ function showSettings(message){
  <div id="checkResult" role="status" aria-live="polite" class="aiNotice" ${message?'':'hidden'}>${esc(message)}</div>
  <small>只用文字可留空视觉模型。首次启用或更改模型会发送测试短句，选配视觉时会发送合成色块，可能计费。密钥由 Windows 加密保存在本机。</small>
  <details id="captureSettings"><summary>${W.me.collector?'数据采集与授权链接':'授权链接下载 · 个人 TikHub'} <small>TikHub · ${ui.download?.has_key?'已配置':'可选'}</small></summary>
+ ${W.me.collector?`<label>YouTube Data API v3 Key<input id="youtubeKey" type="password" autocomplete="new-password" placeholder="${W.me.youtubeReady?'已保存，留空保留':'仅用于 YouTube 官方采集'}"></label>
+ <div class="aiNote">请使用已启用 YouTube Data API v3 的 Google 项目密钥。保存时只检查格式，实际采集消耗项目配额。</div>
+ ${W.me.youtubeReady?'<label class="hubCheck"><input type="checkbox" id="clearYoutube">移除已保存的 YouTube 密钥</label>':''}`:''}
  <label>TikHub Key<input id="downloadKey" type="password" autocomplete="new-password" placeholder="${ui.download?.has_key?'留空保留已存密钥':'用于采集、授权下载或趋势查询'}"></label>
  <div class="aiNote">本地优化和小马的公开联网无需 TikHub。</div>
  <label>TikHub 服务地址<select id="downloadBase">${options(['https://api.tikhub.io','https://api.tikhub.dev'].map(x=>[x,x]),ui.download?.base_url||'https://api.tikhub.io')}</select></label>
@@ -62,7 +64,6 @@ function showSettings(message){
   try{const result=await workAPI('desktopShortcut');link.textContent='桌面已有「'+result.name+'」'}
   catch(e){link.disabled=false;flash(e.message)}
  };
- if($('netJoin'))void teamJoin();
  const select=$('aiService');
  const updateHint=()=>{
    const base=$('aiBase').value.trim().replace(/\/+$/,'');
@@ -112,6 +113,7 @@ async function configureModels(op){
  if(ui.aiBusy||!box)return;
  const key=$('userKey').value.trim(),service=$('aiService').value,base=$('aiBase').value.trim();
  const protocol=$('aiProtocol').value,choices=readChoice(),visionMode=$('aiVisionMode').value;
+ const yt=$('youtubeKey')?.value.trim(),clearYT=$('clearYoutube')?.checked;
  const dl=$('downloadKey').value.trim(),trends=$('allowHub').checked,dlBase=$('downloadBase').value;
  const hubChanged=dl||trends!==!!ui.download?.trends||dlBase!==(ui.download?.base_url||'https://api.tikhub.io');
  const prior=ui.ai.profiles[service];
@@ -122,11 +124,18 @@ async function configureModels(op){
  if(op==='save'&&ui.download?.has_key&&dlBase!==ui.download.base_url&&!dl)return aiMessage('更改 TikHub 地址时请重新填写密钥。');
  if(!service&&(op!=='save'||key||base||choices.default))return aiMessage('请先选择服务商，其他服务请选择「自定义接口」。');
  if(op==='save'&&service&&changed&&!choices.default)return aiMessage('请选择或输入默认模型 ID。');
+ if(op==='save'&&clearYT&&(yt||!confirm('确认移除本机 YouTube 密钥？')))return aiMessage('请确认是否移除已保存的 YouTube 密钥。');
  const controls=[...$('panel').querySelectorAll('button,select,input')].filter(el=>!el.disabled);
  ui.aiBusy=true;
  controls.forEach(el=>el.disabled=true);
  const notice=[];
  try{
+   if(op==='save'&&(yt||clearYT)){
+     const r=await workAPI('youtubeKey',clearYT?{action:'clear'}:{key:yt});
+     W.me.youtubeReady=r.configured;$('youtubeKey').value='';
+     if($('clearYoutube'))$('clearYoutube').checked=false;
+     notice.push(r.configured?'YouTube 密钥已保存。':'YouTube 密钥已移除。');
+   }
    if(op==='save'&&hubChanged){
      await send('/api/download/settings',{key:dl,base_url:dlBase,trends});
      $('downloadKey').value='';ui.download=await send('/api/download/settings');notice.push('TikHub 已保存。');
@@ -153,7 +162,7 @@ async function configureModels(op){
    ui.aiBusy=false;
    if(op==='clear')showSettings(msg);
    else if(ui.back){ui.back=false;prepare(ui.source,ui.files)}
-   else{closePanel();flash(msg);if(W.page==='capture'&&boss()&&hubChanged)await deskPage('capture')}
+   else{closePanel();flash(msg);if(W.page==='capture'&&boss()&&(hubChanged||yt||clearYT))await deskPage('capture')}
  }catch(e){
    if(box.isConnected){
      if(op==='connect')$('aiSource').textContent='列表未加载，可直接填写模型 ID。';

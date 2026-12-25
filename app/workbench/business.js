@@ -223,7 +223,7 @@ function bzHealth(){
  const statuses=['成功','部分成功','失败','不可用','跳过','待采集','采集中'];
  const success=data.filter(v=>v.status==='成功').length,plan=data.filter(v=>v.status!=='跳过').length;
  const rows=data.filter(x=>!bzState.health||x.status===bzState.health||bzState.health==='预警'&&x.alerts.length);
- $('bzBody').innerHTML=`<p>应采 ${plan} 个 · 成功率 ${plan?pct(success/plan):'—'} · 失败和部分成功可到采集机核对回执后补采。 ${boss()?wbtn('bzNotice',bzStore('notice')?'关闭桌面提醒':'启用桌面提醒','minor'):''}</p><div class="bzTools">${['',...statuses,'预警'].map(s=>wbtn('bzHealth:'+s,(s||'全部')+' '+data.filter(x=>!s||x.status===s||s==='预警'&&x.alerts.length).length,bzState.health===s?'btn primary':'btn light')).join('')}</div>
+ $('bzBody').innerHTML=`<p>应采 ${plan} 个 · 成功率 ${plan?pct(success/plan):'—'} · 失败和部分成功可到本机核对回执后补采。 ${boss()?wbtn('bzNotice',bzStore('notice')?'关闭桌面提醒':'启用桌面提醒','minor'):''}</p><div class="bzTools">${['',...statuses,'预警'].map(s=>wbtn('bzHealth:'+s,(s||'全部')+' '+data.filter(x=>!s||x.status===s||s==='预警'&&x.alerts.length).length,bzState.health===s?'btn primary':'btn light')).join('')}</div>
  <p class="sub">同一账号按最近回执或期末实采归类。等级仅提示复核。连续 3 天掉粉、连续 2 次采集失败、5 条成熟作品都低于历史中位数 30% 才提示对应风险。</p>`+bzTable(['账号','状态','最近有效采集','核验','健康信号','等级建议'],rows.map(x=>[wbtn('bzAccount:'+x.aid,esc(x.name),'minor'),esc(x.status),local(x.last),esc(x.reason),esc(x.alerts.join(' · '))||'—',x.grade]));
 }
 function bzCompare(){
@@ -356,7 +356,7 @@ async function businessAction(v){
  case 'bzAutoTask':await bzApi('autoTask',{enabled:!b.autoTask});return rerender();
  case 'bzFocus':{
  const enable=!b.focus.includes(i);
- if(enable&&!confirm('若采集机启用了早期补采，会按已发现的作品在 1 小时、6 小时缺样时发起收费查询。确认选择此账号？'))return;
+ if(enable&&!confirm('若本机启用了早期补采，会按已发现的作品在 1 小时、6 小时缺样时发起收费查询。确认选择此账号？'))return;
  await bzApi('focus',{aid:i,enabled:enable});return rerender()}
  case 'bzTrack':await bzApi('task',{topic:bizIdeas(r,b.changes)[i],period:r.end.slice(0,10)});return rerender();
  case 'bzFinish':await bzApi('finish',{id:i});return rerender();
@@ -374,8 +374,7 @@ async function businessAction(v){
  bzTable(['账号 / 作品','结算点','字段','修订值','状态','回执'],st.rows.map(z=>{
  const a=r.accounts.find(x=>x.account_id===z.aid);
  return [esc(a?label(a)+' · '+a.platform:'账号 #'+z.aid)+(z.obj?'<small>'+esc(z.obj)+'</small>':''),esc(z.edge.slice(0,16).replace('T',' ')),z.obj?'播放':'粉丝',fn(z.value),esc(states[z.state]||z.state),
- esc(z.message)+(z.state==='failed'?wbtn('bzResend:'+z.id,'重试','minor'):'')]}),'bzHistory'))}
- case 'bzResend':await bzApi('patchRetry',{id:arg});return businessAction('bzRecords')
+ esc(z.message)]}),'bzHistory'))}
  case 'bzFixA':case 'bzFixW':{
  const w=k==='bzFixW'?r.works[i]:null,x=w||r.accounts.find(t=>t.account_id===i);
  if(!x||k==='bzFixW'&&!w||r.frozen)throw Error('请重新打开当前结算期核对。');
@@ -383,7 +382,7 @@ async function businessAction(v){
  if(W.report!==r)throw Error('数据已更新，请重新选择。');
  const fields=numeric?[w?['views','作品播放']:['followers','粉丝数']]:[];
  if(w&&boss())fields.push(['published_at','发布时间'],['visibility','可见状态'],['tags','辅助标签']);
- if(!fields.length)throw Error('需先加入团队并取得账号明细权限。');
+ if(!fields.length)throw Error('请由本机所有者修订。');
  W.fix={obj:w?.platform_post_id||'',aid:x.account_id,version:r.version};
  const point=slot=>{const v=x[slot]?.[w?'views':'followers'];return v==null?'未取得':fn(v)};
  popup('prefs','修订数据','<div class="bzEdit"><b>'+esc(label(x)||x.handle)+' · '+esc(x.platform)+'</b>'+(w?'<small>'+esc(w.title||w.platform_post_id)+'</small>':'')+
@@ -406,7 +405,6 @@ async function businessAction(v){
  if(button.disabled)return;button.disabled=true;
  try{
  const result=await bzApi('patch',d);
- if(result?.state&&result.state!=='applied')return popup('prefs','等待团队确认','<div class="bzCall">'+esc(result.message)+'</div>'+wbtn('bzRecords','查看回执')+wbtn('bzGaps:3','返回账号列表','minor'));
  await rerender();flash(result?.message||'已保存修订。');
  }finally{button.disabled=false}
  return}
@@ -559,20 +557,19 @@ async function bzArchiveAccount(id){
  const x=W.missing.find(v=>v.account_id===id);
  const p=bzArchiveTarget(x);
  if(!p||!r.accounts.includes(x))throw Error('账号已变化，请刷新看板后重新核对。');
- const team=!!W.me.collector;
  const who=(brands[platforms.indexOf(p.platform)]||p.platform)+' · @'+p.handle;
- const scope=team?'将移出团队看板和后续采集名单，成员下次同步时生效。':'仅从本机看板移除，团队登记和采集不变。';
+ const scope='将移出本机看板和后续采集名单。';
  if(!confirm('确认归档「'+p.label+'」？\n'+who+'　负责人 '+(p.owner||'未填写')+'\n\n'+scope+'\n历史记录保留，可在「账号管理 → 已归档」恢复。'))return;
  W.changingPerson=true;
  const table=rows.querySelector('.bzGapTable');
- const previous={top:table?.scrollTop,left:table?.scrollLeft,notice:'已归档 '+who+'。'+(team?'成员下次同步时生效。':'仅本机生效。')};
+ const previous={top:table?.scrollTop,left:table?.scrollLeft,notice:'已归档 '+who+'。'};
  for(const key of ['bzGapPlatform','bzGapText','bzGapfans','bzGapplay'])previous[key]=$(key)?.value;
  previous.kind=rows.dataset.kind;
  const buttons=rows.querySelectorAll('.bzArchive');
  buttons.forEach(b=>b.disabled=true);
  let applied=false;
  try{
-  await workAPI('roster',{edit:'archiveChecked',ids:[id],identity:[p.reg_id,p.platform,p.handle,p.label,p.owner],collector:team});
+  await workAPI('roster',{edit:'archiveChecked',ids:[id],identity:[p.reg_id,p.platform,p.handle,p.label,p.owner],collector:!!W.me.collector});
   applied=true;
   p.archived=1;W.chosen.delete(id);
   if(+W.filters.aid===id)W.filters.aid=0;

@@ -48,7 +48,7 @@ def receive(c,lookup,rows):
         c.execute("INSERT OR REPLACE INTO youtube_public VALUES(?,?,?,NULL,?)",(aid,doc['day'],captured,a.pack(doc)))
 
 def view(user,data):
-    import systemdesk, syncdesk
+    import systemdesk
     with a.connection() as c:
         if systemdesk.summary_only(c,user):raise PermissionError()
         channels=[r for r in a.roster(c,user) if r['platform']=='youtube' and not r.get('archived')]
@@ -63,7 +63,7 @@ def view(user,data):
                                state=doc and doc['state'],paused=r.get('paused'),watched=bool(r.get('watched'))))
         if selected and not any(r['aid']==selected for r in result):raise PermissionError()
         detail=latest(c,selected,bool(data.get('previous'))) if selected else None
-        return dict(selected=selected,channels=result,detail=detail,usage=yt.usage() if syncdesk.collector() and user['role']=='owner' else None)
+        return dict(selected=selected,channels=result,detail=detail,usage=yt.usage() if user['role']=='owner' else None)
 
 def capture(c,aid,jid,profile,saved,samples,complete,reasons,now,flag,again):
     _init(c)
@@ -143,8 +143,8 @@ def supplement(client,profile,known,r,saved):
 
 def daily():
     """One 08:00 run across desktop and Windows Task Scheduler, recover abandoned claims."""
-    import syncdesk,ingest
-    if not syncdesk.collector() or not yt.ready() or datetime.now(a.CN).hour<8:return
+    import ingest
+    if not yt.ready() or datetime.now(a.CN).hour<8:return
     day=str(a.today())
     with a.connection() as c:
         claim=a.get(c,'youtube.daily',{})

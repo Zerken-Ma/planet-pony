@@ -145,118 +145,21 @@ document.addEventListener('keydown',e=>{
  if(!day)return;
  e.preventDefault();viewEdition(item.kind,day).catch(e=>flash(e.message))
 });
-const teamStates={unpaired:'未加入团队',starting:'正在连接',waiting:'等待管理员同意',pending:'正在同步授权变更',online:'已同步',offline:'暂时无法连接，自动重试中',failed:'未完成同步，已保留上次数据',denied:'授权已撤销',refused:'申请未通过',expired:'申请已过期',unconfigured:'未绑定团队服务'};
-function teamBadge(host){
- return '<span class="teamRole '+(host?'manager':'member')+'">'+(host?'管理员端 · 采集机':'用户端')+'</span>';
-}
-async function teamJoin(value){
- if($('netJoin'))$('netJoin').hidden=true;return;
- const area=$('netJoin');if(!area)return;
- const r=value||await workAPI('internet');
- if(area!==$('netJoin'))return;
- W.netInfo=r;
- const status=r.host&&r.phase==='online'?'已上传':teamStates[r.phase]||'等待同步';
- const head=`<div class="teamLine">${teamBadge(r.host)}<b>团队数据同步</b><div class="fill"></div><span class="aFlag ${r.phase==='online'?'active':''}">${esc(status)}</span></div>`;
- if(r.host){
-  const action=r.devices?wbtn('opsDevices','设备授权'+(r.pendingCount?' · '+r.pendingCount+' 待处理':''),'btn primary'):'';
-  const label=r.devices?'已授权 '+r.devices.length+' 台设备':'请先配置采集机同步服务';
-  area.innerHTML=head+`<div class="teamLine"><b>${esc(r.team)}</b><span>${esc(label)}</span><div class="fill"></div>${action}</div><p>由本机负责采集、上传和设备审批。请与申请人核对设备编号。</p>`;
-  return;
- }
- const joinable=['unpaired','denied','expired','refused'].includes(r.phase)||(!r.success&&r.phase==='offline');
- const text=r.phase==='denied'?'已暂停同步，历史副本仍可查看。需要恢复时请重新申请。':r.phase==='waiting'?'申请已发送。请与管理员核对设备编号，获批后会自动同步。':r.phase==='online'?'联网后自动更新，离线时可查看上一次同步的数据。':joinable?'申请会将姓名和计算机名加密发送给团队管理员，获批后自动同步。':'正在尝试同步，已下载的数据可继续查看。';
- const machine=r.phase==='waiting'&&r.requestedMachine||r.machine;
- const refresh=r.fingerprint?wbtn('opsUpdate','刷新状态','minor'):'';
- area.innerHTML=head+
- (joinable?`<div class="teamForm"><label>选择团队<select id="netTeam"><option value="${esc(r.team)}">${esc(r.team)}</option></select></label><label>姓名<input id="netApplicant" maxlength="${Math.max(1,37-(machine||'').length)}" autocomplete="off" value="${esc(r.name||'')}" placeholder="填写真实姓名"></label>${wbtn('opsApply','申请加入团队','btn primary',!machine)}</div>`:
- `<div class="teamLine"><b>${esc(r.team)}</b>${r.name?' · '+esc(r.name):''}</div>`)+
- `<div class="teamLine"><span>计算机名　<b>${esc(machine||'未识别')}</b></span>${r.fingerprint?'<span>设备编号　<b>'+esc(r.fingerprint)+'</b></span>':''}<div class="fill"></div>${refresh}</div>
- <p>${esc(machine?text:'无法读取计算机名，请检查 Windows 设备名称后重试。')}</p><div role="status" id="netHint"></div>`;
-}
-setInterval(()=>{if($('netJoin')&&!W.me?.collector&&!$('netApplicant')&&W.netInfo?.phase!=='online'&&!document.hidden)void teamJoin().catch(()=>{})},6000);
-async function teamPanel(v){
- if($('teamNet'))$('teamNet').hidden=true;return;
- const panel=$('teamNet');
- if(!panel||W.netQuery)return;
- W.netQuery=true;
- try{
-  const r=await workAPI('internet');
-  if(!nowPage('capture',v)||panel!==$('teamNet'))return;
-  W.netInfo=r;
-  const title=teamBadge(r.host&&W.me.collector)+esc(r.team)+' · 团队同步';
-  const states={...teamStates,online:r.host?'已上传':'已同步'};
-  const authorized=W.me.user.role==='owner'&&W.me.user.id===1;
-  const clients=r.devices||[];
-  const action=authorized?wbtn('opsSync','立即同步')+(r.host&&r.devices?wbtn('opsDevices',(r.pendingCount?'设备授权 · '+r.pendingCount+' 待处理':'设备授权'),'btn primary'):''):'';
-  const help=r.host&&W.me.collector?('采集结果自动加密上传。已授权 '+clients.length+' 台设备。'+(r.noticeAt&&Date.now()-Date.parse(r.noticeAt)<90000?'新申请会在 Windows 桌面弹窗提醒。':'')):'联网时自动检查更新，断网可查看上次同步的数据。';
-  const pair=!r.host&&authorized&&r.phase!=='online'&&!r.success?`<div class="bar"><p class="sub">成员端可在「偏好设置」中申请加入团队。</p><div class="fill"></div>${wbtn('settings','偏好设置','btn primary')}</div>`:'';
-  panel.innerHTML=`<section class="card section"><div class="bar"><h3>${title}</h3><span class="badge ${r.phase==='online'?'':'orange'}">${esc(states[r.phase]||'等待同步')}</span><div class="fill"></div>${action}</div><p class="sub">${esc(help)}${r.success?'　最近数据 '+esc(local(r.success)):''}</p>${pair}</section>`;
-  if(!r.host&&r.phase==='online'&&r.success!==W.netStamp&&W.netStamp!==undefined){W.netStamp=r.success;await syncMe();if(nowPage('capture',v))setTimeout(()=>collectionStatus(),30)}
-  W.netStamp=r.success;
- }catch{if(panel===$('teamNet'))panel.textContent='暂时无法读取同步状态，请刷新。'}finally{W.netQuery=false}
-}
-setInterval(()=>{if(!document.hidden&&W.page==='capture'&&!$('panel').open&&$('teamNet'))void teamPanel(W.version)},8000);
-// Protected workspaces only open the inbox after the local owner signs in.
-async function openRequestedInbox(){
- if(!W.me?.collector||W.me?.user?.id!==1||W.me.user.role!=='owner'||!W.me.secure||W.checkNotice||W.dirty||W.exiting||document.hidden||$('panel')?.open||W.tour>=0)return;
- W.checkNotice=true;
- try{
-  if(!W.reviewDevices)W.reviewDevices=(await workAPI('internet',{action:'notification'})).review;
-  if(!W.reviewDevices)return;
-  const info=await workAPI('internet',{action:'inbox'});
-  if(!W.me?.collector||W.me?.user?.id!==1||W.dirty||document.hidden||$('panel')?.open)return;
-  W.reviewDevices=false;W.netInfo=info;teamDevices(info)
- }catch{}finally{W.checkNotice=false}
-}
-setInterval(openRequestedInbox,3500);
-function teamDevices(r){
- const pending=r.pending||[];
- popup('teamDevices',r.team+' · 设备授权',`<div class="bar"><b>待处理申请 · ${pending.length}</b><div class="fill"></div>${wbtn('opsDevices','刷新申请','minor')}</div>
- <p class="sub">用户在「偏好设置」里选择团队并填写姓名，计算机名自动读取。请核对设备编号后再同意。授权设备可查看团队全部已登记账号、作品、热词和采集回执。</p>
- ${pending.length?opsTable(['姓名与计算机名','设备编号','处理'],pending.map(x=>[`<b>${esc(x.name)}</b><br><small>${esc(local(x.at))}</small>`,esc(x.id.slice(0,8).toUpperCase()),'<div class="teamLine">'+wbtn('opsGrant:'+x.id+':'+x.ticket,'同意','btn primary')+wbtn('opsReject:'+x.id+':'+x.ticket,'拒绝','minor')+'</div>'])):r.unavailable?'<p class="sub">暂时无法连接，请稍后刷新申请。</p>':'<p class="sub">当前没有待处理申请。</p>'}
- <h3>已授权设备 · ${r.devices.length}</h3>${r.devices.length?opsTable(['姓名、计算机名与编号','授权时间','操作'],r.devices.map(x=>[`<b>${esc(x.name)}</b><br>${esc(x.id.slice(0,8).toUpperCase())}`,esc(local(x.at)),wbtn('opsRemove:'+x.id,'撤销','minor')])):'<p class="sub">还没有授权设备。</p>'}
- <p class="sub">授权设备上的所有成员均可在线查看团队登记的绑定邮箱、密码和二重验证码。API Key、小马会话和个人报表仍只保存在各自电脑上。</p>`)
-}
 async function collectionStatus(){
- const v=W.version,info=await workAPI('keywords'),meta=await workAPI('feed');
+ const v=W.version,info=await workAPI('keywords');
  if(!nowPage('capture',v))return;
  const counts=platforms.map(p=>{
   const group=info.groups.find(x=>x.code===p);
   return [brand(p),fn(W.me.people.filter(x=>!x.archived&&x.platform===p).length),
    esc(group?keywordTime(group.collected)||'未记录':'—'),esc(group?.asOf||'暂无有效榜单')]
  });
- $('page').innerHTML=panelTitle('数据采集','采集机统一更新，成员端只读结果',wbtn('page:capture',I('sync')+' 刷新'))+
- `<div id="teamNet"></div><section class="card edition"><h3>四平台采集</h3><p>每天 08:00 由采集机处理账号、作品及近期热词。无须在这里配置 TikHub 或启动采集。</p><p class="sub">${esc(meta.received?'最近同步 '+local(meta.received):meta.mode==='snapshot'?'当前读取本机历史副本。':'尚未收到团队数据。')}</p>${opsTable(['平台','可见账号','热词采集时间（北京时间）','热词来源时间'],counts)}${wbtn('page:board','返回看板','btn primary')}</section>`;
+ $('page').innerHTML=panelTitle('数据采集','仅显示本机可见的账号和采集结果',wbtn('page:capture',I('sync')+' 刷新'))+
+ `<section class="card edition"><h3>四平台采集</h3><p>采集任务由本机所有者设置和启动。尚无数据时，请联系所有者核对采集配置。</p>${opsTable(['平台','可见账号','热词采集时间（北京时间）','热词来源时间'],counts)}${wbtn('page:board','返回看板','btn primary')}</section>`;
  $('page').insertAdjacentHTML('beforeend',officialPanel());
  void showOfficial();
- await teamPanel(v);
 }
 async function opsAction(k,a,b){
  if(k==='opsYT')return showOfficial(+a,b==='1');
- if(k==='opsSync'){await workAPI('internet',{action:'sync'});flash('已请求同步');setTimeout(()=>teamPanel(W.version),2200);return}
- if(k==='opsApply'||k==='opsUpdate'){
-  const hint=$('netHint');if(!hint)return;
-  hint.textContent=k==='opsApply'?'正在发送申请…':'正在刷新…';
-  try{
-   const r=await workAPI('internet',k==='opsApply'?{action:'apply',team:$('netTeam').value,name:$('netApplicant').value.trim()}:{action:'sync'});
-   if($('netHint')===hint){await teamJoin(r);if(k==='opsUpdate')setTimeout(()=>{if(!$('netApplicant'))void teamJoin()},2200)}
-  }catch(e){hint.textContent=e.message||'连接失败，请稍后重试。'}
-  return
- }
- if(k==='opsDevices'){
-  flash('正在获取设备申请…');
-  W.netInfo=await workAPI('internet',{action:'inbox'});
-  if(W.page==='capture'||$('netJoin')||ui.dialog==='teamDevices'||ui.dialog==='revoke')return teamDevices(W.netInfo);
-  return
- }
- if(k==='opsRemove'){
-  const x=W.netInfo.devices.find(x=>x.id===a);if(!x)return;
-  return popup('revoke','撤销设备授权',`<p>确认停止向「${esc(x.name)}」同步团队数据？</p><p class="sub">变更在采集机成功联网更新后生效。已下载的历史资料无法远程收回。</p><div class="bar">${wbtn('opsDevices','取消')}${wbtn('opsRevoke:'+a,'确认撤销','btn primary')}</div>`)
- }
- if(['opsGrant','opsRevoke','opsReject'].includes(k)){
-  W.netInfo=await workAPI('internet',{action:({opsGrant:'add',opsRevoke:'revoke',opsReject:'refuse'})[k],id:a,ticket:b,confirmed:true});
-  closePanel();flash(k==='opsReject'?'已拒绝申请':'正在更新授权，请以「已上传」状态为准');return teamPanel(W.version)
- }
  if(k==='opsMode'){W.playMode=+a;$('workRanks').innerHTML=workRanking();return}
  if(k==='opsAll'){
   const rows=W.playLists[W.playMode];return bizFull('作品播放榜 · '+postModes[W.playMode],rows,1,W.playMode)

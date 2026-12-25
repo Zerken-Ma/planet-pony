@@ -81,7 +81,7 @@ function creativeCandidate(data={},toTD=false){
  crField('origin','授权依据',d.origin,'原创 / 授权来源 / 许可范围')+
  `<details><summary>原作者、标签与播放表现</summary><div class="crGrid">${crField('author','原作者',d.author)}${crField('published','原发布时间',d.published,'例 2026-12-20 08:00')}${crField('views','原播放',d.views)}${crField('likes','原点赞',d.likes)}</div>${crField('tags','标签',d.tags)}${crField('reason','选择理由',d.reason)}${crField('product','关联成片或作品编号',d.product)}${crField('result','发布后表现',d.result)}</details>`+
  crCheck('authorized','已核对素材授权及允许使用的范围',d.authorized)+crCheck('shared','共享素材资料和使用记录，视频文件仅存本机',d.shared))+
-  crNote('共享资料在本机工作空间可见，采集机可下发给团队。')+
+  crNote('共享资料在本机工作空间可见。要交给同事，请在发布协作中选择共享目录。')+
  crButtons((d.id?wbtn('crForget','移除收藏','minor'):'')+crBtn('Save',toTD?'确认并转入视频工具':'保存素材',true)));
  $('crMedia').onchange=()=>{const name=$('crMedia').files[0]?.name;if(name&&!$('crForm').elements.title.value)$('crForm').elements.title.value=name};
 }

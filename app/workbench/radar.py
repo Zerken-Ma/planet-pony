@@ -335,8 +335,7 @@ def douyin(cfg,term):
         raise ValueError(msg) from None
 
 def tick():
-    import hotboard,syncdesk,yt_official
-    if not syncdesk.collector():return
+    import hotboard,yt_official
     with a.connection(True) as c:
         _expire_yt(c)
     with a.connection() as c:
@@ -614,9 +613,9 @@ def yt_panel(c,people,watch,selection):
     return result
 
 def dispatch(u,d):
-    import syncdesk,hotboard
+    import hotboard
     op=d.get('action','read')
-    admin=u['role']=='owner' and syncdesk.collector()
+    admin=u['role']=='owner'
     if u['role'] not in ('owner','staff'):raise PermissionError()
     if op=='read':
         with a.connection() as c:
@@ -658,7 +657,7 @@ def dispatch(u,d):
         with a.connection() as c:
             if not settings(c)['search']:raise PermissionError()
         cfg=hotboard.config()
-        if not cfg:raise ValueError('请在偏好设置配置采集机 TikHub。')
+        if not cfg:raise ValueError('请在偏好设置配置本机 TikHub。')
         return dict(count=douyin(cfg,term))
     with a.connection(True) as c:
         import systemdesk

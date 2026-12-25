@@ -28,8 +28,29 @@ def _key(d):
         key=unseal(blob) if blob.startswith('dpapi:') else ''
     except (OSError,ValueError):key=''
     if not re.fullmatch('[A-Za-z0-9_-]{25,150}',key):
-        raise GoogleError('采集机尚未配置 YouTube 密钥或当前 Windows 用户无法解密')
+        raise GoogleError('本机尚未配置 YouTube 密钥或当前 Windows 用户无法解密')
     return key
+
+def configure(payload):
+    """Only the workspace owner can invoke this route. Never echo credentials."""
+    from web.vault import seal
+    import tempfile
+    target = _dir(None) / "youtube-v3.dpapi"
+    if payload.get("action") == "clear":
+        target.unlink(missing_ok=True)
+        return {"configured": False}
+    key = payload.get("key")
+    if not isinstance(key, str) or not re.fullmatch("[A-Za-z0-9_-]{25,150}", key.strip()):
+        raise ValueError("请检查 YouTube Data API v3 密钥格式。")
+    encrypted = seal(key.strip())
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temp:
+        temp.write(encrypted.encode("ascii"))
+    try:
+        Path(temp.name).replace(target)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+    return {"configured": True}
+
 
 def ready(data_dir=None):
     try:return bool(_key(data_dir))

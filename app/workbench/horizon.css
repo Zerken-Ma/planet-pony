@@ -1,4 +1,4 @@
-/* Desktop landscape, navigation and typography */
+/* Workspace, navigation and typography */
 body{--ink:#112e42;--accent:#00766d;--line:#dae7ec;color:var(--ink);font-family:"Segoe UI Variable Text","Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:#eaf1f5;font-size:16px}
 body:before{display:none}
 body :where(button,input,select,textarea){font-family:inherit}
@@ -8,16 +8,9 @@ body :is(input,textarea,select,table){font-size:15px}
 body :is(.btn,.minor,.seg button,.toolbar button,.pTabs button,.quick,.talk button,.bzTabs button){font-size:14px}
 body :is(.card p,.card td,.card th,.slab p,.slab label,.card label,.card input,.card select,.panel label,.panel select,.panel input){font-size:15px}
 body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitle,.caption,.rankRow){font-size:13px}
-#seasons,.sceneFrame,.sceneFrame>*{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
-#seasons{position:fixed}
-.sceneFrame>*{object-fit:cover}
-.vista{opacity:0}
-.still .vista{transition:none}
-.vista.on{opacity:1}
-#seasons:after{content:"";position:absolute;inset:0;background:linear-gradient(157deg,#ebf6fade,#ebf3fade 57%,#ecf6f1ed);transition:opacity .32s}
 #shell{--rail:clamp(162px,10.5vw,198px);--ai:clamp(284px,21vw,382px)}
 #shell.compact{--rail:68px}
-#shell #nav.rail{background:linear-gradient(164deg,#102d43fa,#103847fa 58%,#0c2b3afc);color:#fff;box-shadow:5px 0 25px #0a285012;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+#shell #nav.rail{background:#123447;color:#fff;box-shadow:5px 0 25px #0a285012;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
 #nav .identity{height:40px;margin:0 6px 6px;flex-shrink:0}
 #nav .identity span{font-size:24px;letter-spacing:1px}
 #nav .railTitle{margin:11px 12px 3px;color:#adc7d1;letter-spacing:2px;font-size:12px}
@@ -29,7 +22,6 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
 .arkTeam{padding:10px 13px;background:#fff1;border:1px solid #ffffff17;border-radius:12px;display:grid;gap:2px;font-size:15px}
 .arkTeam small{font-size:12px;color:#9beedb}
 .compact .arkTeam{display:none}
-#nav #landscape{color:#a1e9d8}
 @media(min-width:801px) and (max-height:947px){
  #nav.rail{padding:13px 10px 6px;gap:2px}
  #nav button{height:clamp(31px,4.34vh,40px);font-size:14px;padding:0 9px}
@@ -39,21 +31,14 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
  #nav button.who{height:46px!important}
 }
 @media(max-width:800px){.arkTeam{display:none}}
-#page>.head,#work>.head{position:relative;isolation:isolate;flex:none;border-radius:20px;min-height:116px;padding:19px 20px;box-shadow:inset 0 0 0 1px #ffffffbd,0 5px 20px #1234540a;gap:12px;align-items:flex-start;background:#f4fbff}
-.headScene{z-index:-1;border-radius:inherit}
-.headScene>*{object-position:50% 51%;width:82%;left:18%}
-[data-scene=summer] .headScene>*{object-position:50% 63%}
-[data-scene=taiwan] .headScene>*{object-position:50% 55%}
-.headScene:after{position:absolute;content:"";inset:0;background:linear-gradient(90deg,#f4fbff 18%,#f4fbffe8 28%,#f4fbff35 52%,transparent 73%)}
+#page>.head,#work>.head{position:relative;isolation:isolate;flex:none;border-radius:20px;min-height:88px;padding:16px 20px;box-shadow:inset 0 0 0 1px #ffffffbd,0 5px 20px #1234540a;gap:12px;align-items:flex-start;background:#fff}
 #shell .head h1{font-size:clamp(25px,2vw,33px);line-height:1.2;color:#0d3045;letter-spacing:-.55px}
-#shell .head p{font-size:14px;margin-top:7px;color:#2e5061;line-height:1.55;text-shadow:0 0 6px white,0 0 3px white,0 0 2px white}
+#shell .head p{font-size:14px;margin-top:7px;color:#2e5061;line-height:1.55;text-shadow:none}
 #shell .head>div:first-child{align-self:center}
 .head .toolbar{gap:8px;flex-wrap:wrap}
 .head .toolbar :is(.light,.minor,.round,.seg){background:#ffffffef;box-shadow:0 2px 10px #11365814}
 .head .toolbar .btn{border-radius:12px}
-.head .seasonTag{position:absolute;right:14px;bottom:10px;padding:5px 10px;border-radius:16px;border:1px solid #ffffff70;background:#082b3aad;color:white;font-size:12px;line-height:1.4;backdrop-filter:blur(10px);cursor:pointer}
-.head .seasonTag:hover{background:#07574f}
-#shell .card:not(.tile.selected){background:linear-gradient(130deg,#fffffffa,#f9fcffed);border:1px solid #ffffffed;box-shadow:0 4px 16px #10344b0a,0 1px 3px #17394908;backdrop-filter:blur(15px)}
+#shell .card:not(.tile.selected){background:#fff;border:1px solid #ffffffed;box-shadow:0 4px 16px #10344b0a,0 1px 3px #17394908;backdrop-filter:blur(15px)}
 #shell .card.tile.selected{background:linear-gradient(123deg,#effefa,#dffaf4f2);border:1px solid #53b9a8}
 #shell .card.tile strong{font-variant-numeric:tabular-nums;letter-spacing:-.45px}
 #page .totals .tile strong{font-size:24px}
@@ -63,7 +48,7 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
 #page .bzTabs{margin:0;gap:6px}
 #page .bzTabs button:not(.on){background:#ffffffde}
 #page .rankRow,#page .bzScroll table,#page .rankTable .rankRow.lead{font-size:14px}
-#assistant.card.lens{background:linear-gradient(155deg,#f5fbfffa,#edf4fcf5 55%,#f9fcfffa)!important;border-radius:22px}
+#assistant.card.lens{background:#f8fcff!important;border-radius:22px}
 #assistant .sect{gap:7px}
 #assistant .sect h3{font-size:19px;white-space:nowrap}
 .maAvatar{width:39px;height:42px;object-fit:contain}
@@ -78,41 +63,20 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
 #assistant .ask{gap:10px}
 @container(max-width:760px){
  #page>.head,#work>.head{padding:14px;flex-wrap:wrap;align-items:center;min-height:94px}
- .head .seasonTag{display:none}
- .headScene:after{background:linear-gradient(90deg,#f4fbff 20%,#f4fbffcf 50%,#f4fbff24)}
  #page .tile small{font-size:12px}
 }
-.viewScenery #seasons{z-index:9990}
-.viewScenery #seasons:after{opacity:0}
-.viewScenery :is(#shell,#ponyFloat){visibility:hidden}
-.vistaDock{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;position:fixed;z-index:9999;bottom:22px;left:50%;transform:translateX(-50%);background:#fbffffed;backdrop-filter:blur(24px);border:1px solid white;box-shadow:0 16px 60px #0e234f47;padding:16px 19px;border-radius:24px;color:#173246;width:max-content;max-width:94vw;max-height:75vh;overflow:auto}
-.vistaDock b{font-size:18px}
-.vistaDock small{display:block;margin-top:4px;color:#3f6272;font-size:12px}
-.vistaPicks{display:flex;background:#e9f1f6;border-radius:13px;padding:4px;gap:2px;flex-wrap:wrap;justify-content:center}
-.vistaDock button{border:0;padding:9px 12px;background:transparent;border-radius:10px;color:#184552;font-size:14px;cursor:pointer}
-.vistaDock button:hover{background:#d6ebea}
-.vistaDock button[aria-pressed=true]{background:#fff;color:#006d60;box-shadow:0 2px 8px #0d27331a}
-#vistaBack{color:white;background:#006f63;padding:12px 17px}
-#vistaBack:focus-visible{outline-offset:3px}
-@media(max-width:1350px){.vistaDock{gap:7px}.vistaDock button{padding-inline:8px}}
 
 #shell .bzEdition p,#shell .bzEdition .briefAdvice p,#shell .bzEdition li{font-size:17px;line-height:1.82}
 #shell .bzEdition small,#shell .bzEdition .sub{font-size:14px}
 #shell .bzEdition h3{font-size:19px}
 #shell .head>.toolbar{max-width:100%;align-self:flex-start}
 #shell .head>.toolbar>button{white-space:nowrap}
-#shell .head:has(.toolbar>:nth-child(4)) .seasonTag{display:none}
-@media(max-height:820px){#shell .head{min-height:103px;padding:15px 18px}}
+@media(max-height:820px){#shell .head{min-height:78px;padding:14px 18px}}
 @media(max-width:1420px){#assistant .sect h3{font-size:17px}#assistant .sect{gap:5px}.maAvatar{width:34px;height:39px}}
-@media(prefers-reduced-motion:reduce){.vista,#seasons:after{transition:none}}
 
-/* Keep tabular text clear of detailed scenery. Opacity affects only the surface. */
-.vistaFilm{opacity:0}
-.vistaFilm.on{opacity:1}
-#seasons:after{background:linear-gradient(160deg,#edfbff4a,#e9f5ff30 55%,#ebfff52e)}
-:root{--glass:.45}
+:root{--glass:1}
 #shell #page .card,#shell #work .slab{
- background:linear-gradient(135deg,rgb(255 255 255 / calc(var(--glass) + .13)),rgb(249 253 255 / var(--glass)));
+ background:#fff;
  border-color:#fffc;backdrop-filter:none;box-shadow:0 3px 13px #0e294512,inset 0 1px #fff8}
 #shell #page:has(#platformTabs) .card.tile.selected{background:rgb(227 255 248 / calc(var(--glass) + .09));border-color:#008573}
 #shell #page:has(#platformTabs) :is(.ranks,.rankTable,.bzScroll,table){background-color:#ffffff75}
@@ -122,24 +86,12 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
 #shell #page:has(#platformTabs) #keywordStrip,#platformTabs,.bzStatus{background:rgb(252 255 255 / calc(var(--glass) + .1));backdrop-filter:none}
 #shell #page:not(:has(#platformTabs))>.head~:not(.card):not(.cbCard):not(script):not(style):not([hidden]):is(.bzTools,.filters,.bzTabs),#shell #work .tabs{background:#f8fdffe0;border-radius:14px}
 #shell .head p{color:#183849}
-#shell #assistant.card.lens{background:linear-gradient(154deg,#f8fcffdf,#eaf3ffca 68%,#f8fcffe9)!important;backdrop-filter:none}
-.glassTune,.liveGlass{display:inline-flex;align-items:center;gap:7px;font-size:13px}
-.glassTune input,.liveGlass input{width:84px;accent-color:#008677;min-height:14px;height:14px;padding:0;margin:0;cursor:pointer;box-shadow:none;border:none}
-.glassTune output,.liveGlass output{min-width:32px;font-variant-numeric:tabular-nums}
-.liveGlass{position:absolute;right:142px;bottom:10px;padding:5px 10px;border-radius:16px;color:#123752;background:#ffffffed;height:29px;font-size:12px;box-shadow:0 1px 10px #19354525}
-@container(max-width:760px){.liveGlass{display:none}}
-@media(prefers-reduced-transparency:reduce){#shell #page:has(#platformTabs) .card{background:#f7fcfffa}}
-
-
-/* One composited video behind the entire dashboard. Keep chart and text surfaces independent. */
-#seasons video{pointer-events:none;transition:none;filter:none}
-#shell:has(#platformTabs) :is(.head,.seasonTag,.liveGlass,.graph,.tile,.pTabs,.bzStatus,#keywordStrip){transition:none!important;backdrop-filter:none!important}
+#shell #assistant.card.lens{background:#f8fcff!important;backdrop-filter:none}
+#shell:has(#platformTabs) :is(.head,.graph,.tile,.pTabs,.bzStatus,#keywordStrip){transition:none!important;backdrop-filter:none!important}
 #shell.arkSplitting,#shell.arkSplitting :is(#page,#work,#assistant,.head,.card,.lens){transition:none!important;backdrop-filter:none!important}
 #shell:has(#platformTabs) :is(.card,.lens,.seg,.btn,.round,.plot,.visuals,.rankTable,.tile,.ranks){backdrop-filter:none!important}
 #page:has(#platformTabs) .plot{background:linear-gradient(180deg,#ffffff38,transparent)}
 #page:has(#platformTabs) .card :is(small,.sub,.hint){color:#284658}
-#page:has(#platformTabs) .headScene img{object-position:50% 38%}
-[data-scene=summer] #page:has(#platformTabs) .headScene img{object-position:50% 53%}
 
 
 /* Exact point values and a shared date window. */
@@ -173,7 +125,7 @@ body :is(.tile small,.slab small,.card small,.hint,.note,.aiNote,.mini,.railTitl
 @media(max-width:470px){#petCloset section{grid-template-columns:1fr}.fitting svg{height:120px}}
 
 #shell #analysisTab{position:absolute;top:40%;right:0;padding:14px 7px;writing-mode:vertical-rl;font-size:14px;color:white;letter-spacing:1px;background:#006d65;border:1px solid #fffd;box-shadow:0 4px 14px #1843532e;border-radius:14px 0 0 14px;z-index:24;cursor:pointer}
-#analysisTab[hidden],.viewScenery #analysisTab{display:none!important}
+#analysisTab[hidden]{display:none!important}
 #shell:has(#analysisTab:not([hidden])){padding-right:39px}
 #shell.petAway #assistant .ponyStatus{padding-right:96px}
 #shell.petAway:has(#analysisTab:not([hidden])) #petRecall{top:1px;right:38px;font-size:12px;min-height:24px;padding:2px 9px}
@@ -248,9 +200,6 @@ html body .trendWindow b.pointLabel{font-family:"Segoe UI",sans-serif;font-weigh
 #shell #page:not([data-page=board]) .card :is(table,.opsScroll>.opsData,.bzScroll table){background-color:rgb(255 255 255 / calc(var(--glass) * .85))}
 #shell #page .opsData th,#shell #page .bzScroll th{background:#eef8fb;color:#385165}
 #shell #page .card :is(.briefAdvice,.bzCall,.caseCard){background:rgb(243 255 253 / calc(var(--glass) + .28))}
-#shell :is(#page,#work)>.head:has(.liveGlass){padding-bottom:45px}
-#shell #page>.head:has(.liveGlass)>div:first-child{align-self:center}
-@container(max-width:760px){#shell :is(#page,#work)>.head:has(.liveGlass){padding-bottom:14px}}
 #nav .identity img,#login .identity img{width:39px;height:39px;border-radius:50%;box-shadow:0 0 0 1px #ffffffad,0 2px 7px #102b4140}
 
 /* The scroll viewport holds a heading and five rows. Extra rows load in batches. */
@@ -761,3 +710,7 @@ html body .trendWindow b.pointLabel{font-family:"Segoe UI",sans-serif;font-weigh
 .teamLoginLine .minor{background:#e5f6f3;border-radius:9px;padding:6px 12px;white-space:nowrap;color:#006963}
 .teamProfileCard footer{justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:520px){.teamLoginLine{flex-wrap:wrap;gap:6px}.teamLoginLine output{order:3;flex-basis:100%;text-align:left}.teamProfileCard .badge{display:none}}
+#shell #page .onboarding{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:18px 20px;border:1px solid #b3dcd8;background:#f3fcfa}
+.onboarding h3{font-size:17px;margin:0 0 6px}
+.onboarding p{margin:0;font-size:13px;color:#365464;line-height:1.55}
+.onboarding .bar{margin:0;flex-wrap:wrap}

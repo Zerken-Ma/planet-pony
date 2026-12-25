@@ -848,9 +848,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/" or parsed.path in {"/index.html", "/style.css", "/app.js","/ark.css",
                 "/icons.js","/main.css","/tdcard.js","/tdcard.css","/translator.js","/ark.svg","/pony.webp"}:
-            relative = "ark.html" if parsed.path == "/" else parsed.path.lstrip("/")
+            relative = "index.html" if parsed.path == "/" else parsed.path.lstrip("/")
             path = (STATIC_DIR / relative).resolve()
-            inject_token = relative in ("index.html","ark.html")
+            inject_token = relative == "index.html"
             if inject_token and not self._check_local_source():
                 return
             if STATIC_DIR.resolve() not in path.parents:

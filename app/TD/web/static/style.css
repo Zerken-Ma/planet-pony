@@ -1,4 +1,4 @@
-/* PathPony · 视觉设计系统（深空微光与流星雨主题，纯手写零外链） */
+/* PathPony · 视觉设计系统 */
 
 :root {
   --bg-deep: #070b14;
@@ -52,12 +52,6 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg-deep);
-  background-image:
-    radial-gradient(780px 440px at 14% 8%, rgba(56, 189, 248, 0.12), transparent 68%),
-    radial-gradient(680px 460px at 88% 18%, rgba(99, 102, 241, 0.11), transparent 70%),
-    radial-gradient(640px 480px at 50% 88%, rgba(52, 211, 153, 0.06), transparent 72%),
-    linear-gradient(180deg, #090e1a 0%, #060911 100%);
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14.5px;
@@ -66,40 +60,7 @@ body {
   overflow-x: hidden;
 }
 
-/* ---------- 背景流星雨画布与无障碍静态降级 ---------- */
-
-#bg-meteor,
-.bg-meteor {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  #bg-meteor,
-  .bg-meteor {
-    display: none !important;
-  }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-      radial-gradient(1.5px 1.5px at 18% 22%, rgba(255, 255, 255, 0.45), transparent),
-      radial-gradient(1.5px 1.5px at 62% 14%, rgba(186, 230, 253, 0.40), transparent),
-      radial-gradient(1px 1px at 82% 36%, rgba(255, 255, 255, 0.35), transparent),
-      radial-gradient(1.5px 1.5px at 34% 68%, rgba(253, 230, 138, 0.32), transparent);
-  }
-}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .sr-only {
   position: absolute;
@@ -1733,7 +1694,7 @@ body.modal-open {
 .compactSet{display:none}.procChoices,.classicFoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.classicFoot{justify-content:flex-end;margin-top:14px}.procChoices{margin:0 0 15px}.procChoices b{margin-right:auto;font-size:13px}
 body.inside{--text:#153147;--text-sub:#304e62;--text-dim:#476478;--text-muted:#506a80;--primary:#007c70;--primary-strong:#00796c;--border:#dae7ef;--border-strong:#b3cdd9;--border-accent:#7fcfc4;--ok:#00705e;--warn:#95511b;--bad:#a63736;--gold:#9c5b11;--subcard-bg:#f0f8fcbd;--input-bg:#fff;--card-bg:#fbffffcf;--shadow-card:0 7px 18px #10354d0c;--card-hero-bg:#ffffffd6;background:transparent;color-scheme:light;overflow-x:hidden;line-height:1.55}
 .inside .wrap{max-width:none;margin:0;padding:0 3px 12px}
-.inside .head,.inside .footer,.inside .inactiveTab,.inside .bg-meteor{display:none}
+.inside .head,.inside .footer,.inside .inactiveTab{display:none}
 .inside .compactSet{display:flex;align-items:center;gap:10px;color:var(--text-dim);justify-content:space-between;margin:0 3px 8px;font-size:13px}
 .inside .compactSet span{font-weight:600}.inside .compactSet button{border:0;background:transparent;color:#006f65}
 .inside .card{background:linear-gradient(140deg,#ffffffed,#ffffffc9);border:1px solid white;margin-top:0;padding:20px 22px;box-shadow:inset 0 1px 1px #fff,0 6px 21px #2147690a;border-radius:21px}

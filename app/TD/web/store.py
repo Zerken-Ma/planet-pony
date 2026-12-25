@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import threading
 from pathlib import Path
@@ -68,7 +69,7 @@ def save_profile(value: object) -> dict:
 
 def _ensure() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as db:
+    with closing(sqlite3.connect(DB_PATH)) as db:
         db.execute(
             """CREATE TABLE IF NOT EXISTS history (
                 id TEXT PRIMARY KEY,
@@ -112,7 +113,7 @@ def save_ui(**values: Any) -> dict[str, Any]:
 def add_history(item: dict[str, Any]) -> None:
     with _LOCK:
         _ensure()
-        with sqlite3.connect(DB_PATH) as db:
+        with closing(sqlite3.connect(DB_PATH)) as db:
             db.execute(
                 """INSERT OR REPLACE INTO history
                    (id, ts, src, out, account, phash, audio, verdict, elapsed_s)
@@ -132,7 +133,7 @@ def list_history(limit: int = 50) -> list[dict[str, Any]]:
     with _LOCK:
         _ensure()
         limit = max(1, min(int(limit), 500))
-        with sqlite3.connect(DB_PATH) as db:
+        with closing(sqlite3.connect(DB_PATH)) as db:
             db.row_factory = sqlite3.Row
             rows = db.execute(
                 "SELECT id, ts, src, out, account, phash, audio, verdict, elapsed_s "

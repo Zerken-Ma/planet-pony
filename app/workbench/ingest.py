@@ -129,12 +129,13 @@ class Queue:
         self.current=0
         self.phase=0
     def list(self):
+        import os
         with connection() as c:
             runs=query(c,"""SELECT j.*,m.name operator,count(*) total,
              sum(r.state='done') success,sum(r.state in ('failed','partial','interrupted','cancelled')) failed
              FROM jobs j JOIN receipts r on r.job=j.id JOIN members m on m.id=j.author GROUP BY j.id ORDER BY j.id DESC LIMIT 40""")
             limits=radar.settings(c)
-            return dict(plan=plan(c),runs=runs,running=self.current,phase=self.phase,
+            return dict(plan=plan(c),scheduled=os.getenv('PONY_SCHEDULE')=='1',runs=runs,running=self.current,phase=self.phase,
              retry_enabled=limits['retry'],retry_limit=limits['retries'],watch=len(registry.active(c,watch=True)),
              youtube_ready=yt_official.ready(),ready=server._downloads.settings()['has_key'])
     def detail(self,k):
@@ -176,7 +177,7 @@ class Queue:
                     config=server._downloads._settings()
                     if not config.key:raise ValueError('非 YouTube 平台需要在偏好设置中填写 TikHub 密钥。')
                 if all(r['platform']=='youtube' for r in rows) and not yt_official.ready():
-                    raise ValueError('请先在采集机配置 YouTube 官方密钥。')
+                    raise ValueError('请先在本机配置 YouTube 官方密钥。')
                 # Round-robin between platforms to avoid spending the budget on one platform.
                 by=[[r for r in rows if r['platform']==p] for p in PLATFORMS]
                 rows=[g[j] for j in range(max(map(len,by))) for g in by if j<len(g)]

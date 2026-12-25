@@ -103,9 +103,7 @@ def paid(code,cfg):
 # Optional dated, operator-reviewed public feed. Contents stay outside release
 # archives. A word in the bilingual cache can never create a new observation.
 def local_words():
-    import syncdesk
-    if not syncdesk.collector():return {}
-    data=syncdesk.home()/'公开热词.arkwords'
+    data=a.DATA.parents[3]/'公开热词.arkwords'
     try:
         if data.stat().st_size>500000:return {}
         return json.loads(data.read_text('utf8'))
@@ -236,17 +234,6 @@ def execute(ticket):
         with db() as c:
             c.execute('update batches set phase=?,errors=? where day=?',('done' if success==4 else 'partial' if success else 'failed',a.pack(errors),date))
         ACTIVE.clear()
-        import teamsync
-        teamsync.WAKE.set()
-
-def keyword_meta(last,expired):
-    """Project only benign batch status. Keep plan, billing and error details local."""
-    if not isinstance(last,dict) or last.get('phase') not in ('done','running','partial','failed','interrupted'):
-        last=None
-    else:
-        at=collected_at(last.get('at'))
-        last=dict(at=int(at.timestamp()),day=day(at),phase=last['phase'],manual=last.get('manual') is True) if at else None
-    return dict(last=last,expired=[code for code in CHANNELS if isinstance(expired,list) and code in expired])
 
 def expired_card(card,t):
     # A last known source or term beyond the window is evidence of expiry.
@@ -279,31 +266,11 @@ def timed(out,t):
     out['expired']=[c for c in CHANNELS if c not in active and c in out['expired']]
     last=out.get('last')
     if last and last['phase']=='running' and t.timestamp()-last['at']>300:
-        # A delayed snapshot cannot establish that the host task failed.
-        last['phase']='waiting' if out.get('replica') else 'interrupted'
+        last['phase']='interrupted'
     return out
-
-def replica(t,syncdesk):
-    base=syncdesk.client_base()
-    def load(name,default):
-        try:v=json.loads((base/name).read_text('utf8'))
-        except (ValueError,OSError):return default
-        return v if isinstance(v,type(default)) else default
-    with syncdesk.LOCK:
-        raw=load('keywords.json',[])
-        data=load('keywords-meta.json',{})
-        stamp=syncdesk.stamp()
-    meta=keyword_meta(data.get('last'),data.get('expired'))
-    meta['expired'].extend(expired_card(g,t) for g in raw)
-    receipt=collected_at(data.get('received'))
-    return timed(dict(groups=dated_cards(raw,t),replica=True,at=t.isoformat(),snapshotGenerated=stamp,
-                      snapshotReceived=receipt.isoformat() if receipt else None,**meta),t)
 
 def status(owner=False):
     t=now();ts=int(t.timestamp())
-    import syncdesk
-    if not syncdesk.collector() and (a.LEGACY==syncdesk.client_base() or (a.DATA/'internet.device').is_file()):
-        return replica(t,syncdesk)
     supplied=local_words()
     known=supplied.get('dictionary',{})
     with db() as c:
@@ -345,13 +312,12 @@ def status(owner=False):
         out['repair']=dict(at=repair['at'],phase=repair['phase'],**json.loads(repair['result']))
     if owner:
         sig=identity(config())
-        out.update(autoPublic=True,registered=(a.DATA/'daily.registered').exists(),ready=bool(sig),changed=bool(p['enabled'] and sig!=p['signature']))
+        out.update(scheduled=os.getenv('PONY_SCHEDULE')=='1',autoPublic=True,registered=(a.DATA/'daily.registered').exists(),ready=bool(sig),changed=bool(p['enabled'] and sig!=p['signature']))
     return timed(out,t)
 
 def schedule_task(enable):
     if sys.platform!='win32':return False
-    # Only install on the collector. Its paid entitlement is checked again at execution.
-    root=ROOT.parent/'TD/runtime/python/pythonw.exe'
+    root=Path(sys.executable).with_name('pythonw.exe')
     if not root.is_file():return False
     name='Ark3-Keywords-'+hashlib.sha256(str(a.DATA.resolve()).casefold().encode()).hexdigest()[:18]
     cmd=Path(os.environ['SystemRoot'])/'System32/schtasks.exe'
@@ -398,9 +364,8 @@ def action(u,sid,d):
         else:
             on=op=='enable'
             with db() as c:
-                prior=plan(c)
                 c.execute('insert or replace into plan values(1,?,?,?,?,0)',(int(on),sig if on else '',1,a.stamp()))
-            try:installed=background()
+            try:installed=on and os.getenv('PONY_SCHEDULE')=='1' and background()
             except (OSError,subprocess.SubprocessError):installed=False
             if on and installed:
                 with db() as c:c.execute('update plan set background=1 where id=1')
@@ -422,8 +387,6 @@ def free_daily(t):
         with db() as c:
             c.execute('update public_daily set phase=?,errors=? where day=?',('done' if not errors else 'partial' if len(errors)<4 else 'failed',a.pack(errors),day(t)))
         ACTIVE.clear()
-        import teamsync
-        teamsync.WAKE.set()
 
 def current_boards(c,t):
     edge=t.replace(hour=8,minute=0,second=0,microsecond=0)
@@ -497,10 +460,7 @@ def tick():
         free=c.execute('select phase from public_daily where day=?',(day(t),)).fetchone()
     if existing or free and not (p['enabled'] and p['signature']==identity(config())):
         if (t.hour,t.minute)>=(10,45):
-            repaired=public_repair(t)
-            if repaired and repaired['recovered']:
-                import teamsync
-                teamsync.WAKE.set()
+            public_repair(t)
         return
     if p['enabled'] and p['signature']==identity(config()):
         ticket=reserve()
@@ -522,23 +482,13 @@ def worker():
         time.sleep(15)
 if __name__=='__main__' and sys.argv[1:]==['--public-missing']:
     if not (a.DATA/'ark.db').is_file() or not (a.DATA/'keywords.sqlite3').is_file() or not any(
-         (a.DATA/name).is_file() for name in ('collector.local','internet.host','daily.registered')):
-        raise SystemExit('只允许在已有热词批次的采集机本地运行。')
+         (a.DATA/name).is_file() for name in ('collector.local','daily.registered')):
+        raise SystemExit('只允许在已有热词批次的本机运行。')
     print(a.pack(public_repair(manual=True) or {'skipped':True,'reason':'没有待补平台、批次尚在运行或本日已补查'}))
 if __name__=='__main__' and sys.argv[1:]==['--daily'] and (a.DATA/'ark.db').is_file():
-    import syncdesk
-    syncdesk.startup()
-    if syncdesk.collector():
-        # A channel scan can span many pages. Do not shift the other platforms' 08:00 batch.
-        from concurrent.futures import ThreadPoolExecutor
-        def daily_channels():
-            import yt_channels
-            yt_channels.daily()
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            task=pool.submit(daily_channels)
-            try:
-                tick()
-                task.result()
-            finally:
-                import teamsync
-                teamsync.cycle()
+    from concurrent.futures import ThreadPoolExecutor
+    import yt_channels
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task=pool.submit(yt_channels.daily)
+        tick()
+        task.result()

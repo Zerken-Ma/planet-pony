@@ -177,18 +177,15 @@ def manage(data):
         if edit=='archiveChecked':
             # The review table can stay open across another roster change.
             # Resolve the exact confirmed identity inside this write transaction.
-            import syncdesk
             if len(ids)!=1 or type(ids[0]) is not int:raise ValueError('请一次核对一个登记账号。')
             row=c.execute('''select g.id,r.platform,r.handle,coalesce(nullif(g.name,''),r.label),g.principal from roster r
                     join registrations g on r.id=g.aid where r.id=? and r.archived=0''',(ids[0],)).fetchone()
             expected=data.get('identity')
             if (not row or type(expected)!=list or list(row)!=expected or
-                data.get('collector') is not bool(syncdesk.collector())):
-                raise ValueError('账号登记或同步范围已变化，请刷新后重新核对。')
+                data.get('collector') is not True):
+                raise ValueError('账号登记已变化，请刷新后重新核对。')
             edit='archive'
         archive_edit=edit in ('archive','recover')
-        local_archives=set(get(c,'team.localArchives',[])) if archive_edit else set()
-        active_team=None
         for uid in set(ids):
             if not c.execute('select 1 from registrations where aid=?',(uid,)).fetchone():raise ValueError('请先登记账号。')
             if edit=='profile':
@@ -198,22 +195,7 @@ def manage(data):
             elif edit=='assign':c.execute('UPDATE roster SET handler=? WHERE id=?',(owner or None,uid))
             elif edit in ('watch','unwatch'):raise ValueError('采集范围随当前有效登记更新，请刷新账号管理。')
             elif archive_edit:
-                reg=c.execute('''select g.source_id,g.origin,r.platform,r.handle,o.aid as overlap
-                    from registrations g join roster r on r.id=g.aid left join sd_overlap o on o.aid=r.id
-                    where g.aid=?''',(uid,)).fetchone()
-                if reg['origin']=='团队同步' or reg['overlap'] is not None:
-                    sid='team/'+reg['platform']+'/'+reg['handle'].casefold()
-                    if reg['origin']=='团队同步' and sid!=reg['source_id']:raise ValueError('团队登记标识已变化，请刷新后重试。')
-                    if edit=='archive':
-                        local_archives.add(sid)
-                    else:
-                        if active_team is None:
-                            import syncdesk
-                            active_team=syncdesk.current_team_ids(c)
-                        if sid not in active_team:raise ValueError('该账号未在团队有效登记中，请联系采集机管理员恢复。')
-                        local_archives.discard(sid)
                 c.execute('UPDATE roster SET archived=? WHERE id=?',(int(edit=='archive'),uid))
             else:raise ValueError('不支持的操作。')
-        if archive_edit:setval(c,'team.localArchives',sorted(local_archives))
         return {'modified':len(set(ids))}
 

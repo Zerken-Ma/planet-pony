@@ -1,4 +1,3 @@
- 
 'use strict';
 const $=id=>document.getElementById(id),esc=safeHTML,token=document.querySelector('meta[name=api-token]').content;
 const ui={live:[],past:[],focus:null,sessions:new Map(),files:[],source:'file',config:null,download:null,submitting:false,dialog:'',request:0,group:[],chat:new Map()};
@@ -11,7 +10,8 @@ const send=async (path,data,method=data===undefined?'GET':'POST')=>{
  catch{throw Error('无法连接PathPony，请检查本机启动窗口是否仍然打开。')}
  const v=await r.json().catch(()=>({}));
  if(!r.ok||(!v.ok&&!v.waiting)){
-   const e=Error(r.status===403?'服务已重启，请刷新页面。':v.error||'本次请求失败，请稍后再试。');
+   if(r.status===403&&window.workspaceReady&&path!=='/api/work/init')void verifySession();
+   const e=Error(r.status===403?(v.error||'登录已失效，请重新进入PathPony。'):v.error||'本次请求失败，请稍后再试。');
    e.status=r.status;throw e;
  }
  return v;
@@ -21,7 +21,7 @@ const tasks=()=>[...ui.live,...ui.past.filter(p=>!ui.live.some(f=>f.id===p.id))]
 const active=()=>tasks().find(x=>x.id===ui.focus);
 const nameOf=f=>(f.path||f.out||'').split(/[\\/]/).pop().replace(/^\d{8}-\d{6}-[\da-f]{8}-/i,'')||f.error?.match(/第 \d+ 行/)?.[0]||'链接任务 '+f.id.slice(-5);
 const labelOf=f=>({done:f.translation?.state==='failed'?'译文待重试':'处理完成',failed:f.out?'成品可用，文案失败':'处理失败',cancelled:'已取消',running:f.message,pending:'排队中'})[f.status]||'等待处理';
-const promptSetup=()=>!ui.config?.providers?.gemini?.has_key||!ui.config?.providers?.[ui.config?.writer_provider]?.has_key;
+const promptSetup=()=>!ui.config?.providers?.[ui.config?.writer_provider]?.has_key;
 function flash(s){
  if($('panel').open){$('problem').textContent=s;return}
  $('toast').textContent=s;$('toast').hidden=false;clearTimeout(ui.messageTimer);
@@ -29,41 +29,15 @@ function flash(s){
 }
 function popup(kind,title,html){
  ui.dialog=kind;$('title').textContent=title;$('problem').textContent='';$('body').innerHTML=html;
- if(!$('panel').open)$('panel').showModal();
+ if(!$('panel').open)$('panel').showModal();$('panel').scrollTop=0;
 }
-function closePanel(){if(!ui.submitting){$('panel').close();ui.dialog=''}}
+function closePanel(){if(!ui.submitting&&!ui.aiBusy){$('panel').close();ui.dialog=''}}
 function refreshBanner(error=''){
- const issue=error||ui.warning||(!ui.config?'正在读取本机设置…':promptSetup()?'一键文案和小马需要个人模型服务。分步处理可单独优化。':'');
+ const issue=error||ui.warning||(!ui.config?'正在读取本机设置…':promptSetup()?'可直接导入视频在本机优化。生成文案和使用小马需配置个人模型服务。':'');
  $('warning').hidden=!issue;
  $('warning').innerHTML=esc(issue)+(error?btn('refresh','重连','minor'):promptSetup()?btn('config','去设置 →','minor'):'');
+ if(W.page!=='td'||tdSection()!=='quick')return;
  $('aiStatus').textContent=ui.config?.providers?.[ui.config.writer_provider]?.has_key?'视频与文案':'尚未配置连接';
-}
-async function readSettings(){
- [ui.config,ui.download]=await Promise.all([send('/api/copy/settings'),send('/api/download/settings')]);
- refreshBanner();
-}
-function setup(){
- const p=ui.config?.providers||{};
- popup('config','偏好设置',`
- <p class="sub">使用个人模型设置接入视频理解、英文文案、译文和小马。密钥由本机 Windows 用户加密保存。留空可保留现有密钥。</p>
- <label>个人模型服务 密钥<input id="userKey" type="password" autocomplete="off" placeholder="${promptSetup()?'尚未配置':'已保存，留空不更改'}"></label>
- <label>视频理解模型<input id="vision" value="${esc(p.gemini?.model||'MiniMax-M4')}" maxlength="150"></label>
- <label>文案与翻译模型<input id="writer" value="${esc(p.deepseek?.model||'DeepSeek-V4.1-Flash')}" maxlength="150"></label>
- <label>TikHub 密钥（仅授权链接下载需要）<input id="downloadKey" type="password" autocomplete="off" placeholder="${ui.download?.has_key?'已保存，留空不更改':'本地文件无需填写'}"></label>
- <div class="bar"><a href="./index.html">分步处理与更多选项</a><div class="fill"></div>${btn('save','保存设置','btn primary')}</div>`);
-}
-async function saveSettings(){
- const key=$('userKey').value.trim(), dl=$('downloadKey').value.trim();
- const models={gemini:$('vision').value.trim(),deepseek:$('writer').value.trim()};
- if(!models.gemini||!models.deepseek)throw Error('请填写两个模型名称。');
- if(key&&Object.values(models).some(m=>m.includes(key)))throw Error('请勿将密钥填入模型名。');
- for(const id of ['gemini','deepseek']){
-  await send('/api/copy/settings',{id,model:models[id],writer_provider:'deepseek',
-   base_url:'https://personal.invalid/v1',...(key?{key}:{})});
- }
- if(dl)await send('/api/download/settings',{key:dl});
- await readSettings();$('userKey').value=$('downloadKey').value='';
- if(ui.back===true){ui.back=false;prepare(ui.source)}else{closePanel();flash('设置已保存到本机。')}
 }
 function prepare(source='file',files=null){
  ui.source=source;
@@ -71,17 +45,17 @@ function prepare(source='file',files=null){
  const links=source==='links';
  popup('new','一键全流程',`<div class="sourceTabs">${btn('file','本地视频','btn '+(!links?'primary':'light'))}${btn('links','授权链接','btn '+(links?'primary':'light'))}</div>
  ${links?'<label>多平台授权分享链接<textarea id="links" placeholder="每行一条授权链接，最多 20 条"></textarea></label>':`<label>导入本地视频<input id="files" type="file" accept=".mp4,.mov,.m4v,.mkv,.avi,.webm" multiple></label><div id="chosen" class="mini"></div>`}
- <div class="sub">仅处理有权使用的素材。${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务用于理解和文案。自动配粤语译文，支持随时换语言。</div>
- <div id="prereq"></div><div class="bar"><a href="./index.html">改用分步处理</a><div class="fill"></div>${btn('start',I('magic')+'开始一键全流程','btn primary')}</div>`);
+ <div class="sub">仅处理有权使用的素材。选择「一键全流程」时，${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务用于理解和文案。自动配粤语译文，支持随时换语言。</div>
+ <div id="prereq"></div><div class="bar"><a href="./index.html">分步处理</a><div class="fill"></div>${links?'':btn('localOnly','仅本机优化','btn light')}${btn('start',I('magic')+'开始一键全流程','btn primary')}</div>`);
  if(links)$('links').value=ui.links||'';
  else chosen();
- const missing=promptSetup()?'请先设置个人模型服务。':links&&!ui.download?.has_key?'使用链接前请先设置 TikHub 密钥。':'';
+ const missing=!ui.config?.providers?.gemini?.has_key?'一键全流程需在偏好设置中选配视觉模型。':links&&!ui.download?.has_key?'使用链接前请先设置 TikHub 密钥。':'';
  if(missing){$('prereq').innerHTML=`<span class="warn">${missing} ${btn('setupThen','去设置','minor')}</span>`;$('panel').querySelector('[data-go=start]').disabled=true}
 }
 function chosen(){
  $('chosen').textContent=ui.files.length?ui.files.map(f=>`${f.name} · ${(f.size/1048576).toFixed(1)} MB`).join('　'):'支持 MP4、MOV、M4V、MKV、AVI 和 WebM，一次最多 20 个。';
 }
-async function submit(){
+async function submit(localOnly=false){
  if(ui.submitting)return;
  const links=ui.source==='links',items=links?$('links').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):ui.files;
  if(!items.length||items.length>20)throw Error('请选择 1–20 个视频或输入 1–20 条链接。');
@@ -97,18 +71,21 @@ async function submit(){
        paths.push(res.path);$('progress').value=paths.length;
     }
  }
- const r=await send('/api/autoflow',links?{share_urls:items}:{local_paths:paths});
- ui.group=r.ids;ui.focus=r.ids[0];ui.files=[];ui.links='';ui.submitting=false;closePanel();
+ const r=await send('/api/autoflow',links?{share_urls:items}:{local_paths:paths,video_only:localOnly});
+ ui.group=r.ids;if($('quickLink'))$('quickLink').value='';ui.focus=r.ids[0];ui.files=[];ui.links='';ui.submitting=false;closePanel();
  await refresh();flash(`已提交 ${r.ids.length} 个任务，历史任务可逐个查看。`);
  }catch(e){ui.submitting=false;prepare(ui.source);throw e}
 }
 function steps(f){
+ const localOnly=f?.video_only;
  const names=[f&&!f.local?'下载视频':'导入视频','画面优化','视频理解','生成文案','成品'];
  const idx=!f?-1:f.translation||f.status==='done'?5:f.copy?3:f.out?2:f.path?1:0;
  const status=[f?.path?(f.local?'本地文件':'已下载'):'待导入',f?.out?(f.processing==='none'?'保留原片':'已处理'):'等待处理',f?.copy?.mode==='video'?'整段视频':f?.copy?.mode==='frames'?'关键帧':'等待结果',f?.translation?.state==='failed'?'译文待重试':f?.copy?'已生成':'等待生成',f?.out?'可下载':'待生成'];
  $('steps').innerHTML=names.map((n,i)=>{
-   const completed=i===4?!!f?.out:i===3?!!f?.copy:i<idx;
-   const current=i===idx&&!completed;
+   const skipped=localOnly&&(i===2||i===3);
+   if(skipped)status[i]='已跳过';
+   const completed=skipped?false:i===4?!!f?.out:i===3?!!f?.copy:i<idx;
+   const current=i===idx&&!completed&&!skipped;
    const cls=completed?'past':current?(terminal(f)?'error':'active'):'';
    return `<div class="${cls}"><span class="disc">${completed?I('ok',16):i+1}</span><div><b>${n}</b><small>${esc(current?(terminal(f)?f.status==='cancelled'?'已取消':'未完成':f.stage==='translation'?'粤语翻译中':'处理中'):status[i])}</small></div></div>`;
  }).join('');
@@ -119,19 +96,19 @@ function steps(f){
 function history(){
  const all=tasks();
  popup('history','历史任务',`<p class="sub">重开后保留最近 20 个有成品或文案的任务。成品文件保存在本机，移动文件会影响预览。</p>`+
-  (all.map(f=>`<button class="historyItem" data-go="open:${esc(f.id)}"><b>${esc(nameOf(f))}</b><span>${esc(labelOf(f))}</span>${I('chev')}</button>`).join('')||`<p>还没有任务。</p>${btn('create','新建任务','btn primary')}`));
+  (all.map(f=>`<button class="historyItem" data-go="open:${esc(f.id)}"><b>${esc(nameOf(f))}${modelStamp(f)}</b><span>${esc(labelOf(f))}</span>${I('chev')}</button>`).join('')||`<p>还没有任务。</p>${btn('create','新建任务','btn primary')}`));
 }
 let previewKey='';
 function preview(f,force=false){
  const key=JSON.stringify([f?.id,f?.out,f?.status,!!f?.path]);
  if(force||key!==previewKey){
    previewKey=key;
-   $('preview').innerHTML=`<div class="sect"><h3>${f?.out?'成品预览':'视频素材'}</h3><div class="fill"></div><span class="mini" id="videoState"></span></div>`+
-    (f?.out?`<div class="screen" id="screen"><video id="player" controls playsinline preload="metadata"></video></div>`:!f||terminal(f)?`<button class="drop" data-go="create"><span>${I('video',38)}</span><strong>选择视频</strong>或把文件拖到这里<br>支持抖音授权链接</button>`:`<div class="drop"><span>${I('magic',34)}</span><b id="stage"></b><progress id="percent" max="100"></progress><small>可切到其他任务，处理会继续。</small></div>`)+
-    (f?`<div><h4>${esc(nameOf(f))}</h4><small id="info">${f.width?`${f.width} × ${f.height}　·　${f.duration} 秒`:''}</small></div>`:'<div class="sub">选好视频后，一键完成画面优化、视频理解、英文文案和粤语翻译。</div>')+
+   $('preview').innerHTML=`<div class="sect"><h3>${f?.out?'成品预览':'视频素材'}</h3><div class="fill"></div>${f?.out?wbtn('td:dl','链接下载','minor'):''}<span class="mini" id="videoState"></span></div>`+
+    (f?.out?`<div class="screen" id="screen"><video id="player" controls playsinline preload="metadata"></video></div>`:!f||terminal(f)?quickInputs():`<div class="drop"><span>${I('magic',34)}</span><b id="stage"></b><progress id="percent" max="100"></progress><small>可切到其他任务，处理会继续。</small></div>`)+
+    (f?`<div><h4>${esc(nameOf(f))}</h4>${modelStamp(f)}<small id="info">${f.width?`${f.width} × ${f.height}　·　${f.duration} 秒`:''}</small></div>`:'')+
     (f?.error?`<div class="warn mini">${esc(f.error)}</div>`:'')+
     (f?.out?`<div id="downloadHolder" class="sub">正在读取文件…</div>`:'')+
-    (f&&!terminal(f)?btn('cancel','取消当前任务'):!f||!f.out?btn('oneClick',I('magic')+'一键全流程','btn primary'):'');
+    (f&&!terminal(f)?btn('cancel','取消当前任务'):'');
    if(f?.out)loadMedia(f,key);
  }
  $('videoState').textContent=f?labelOf(f):'等待导入';
@@ -152,7 +129,7 @@ function newRow(payload,archived=false){
  const result=payload?.result;
  if(!result?.caption)return null;
  const tags=Array.isArray(result.tags)?result.tags.filter(x=>typeof x==='string'):[];
- return {caption:result.caption,tags,picks:tags.map((_,i)=>i),index:payload.index,batch:archived?null:payload.batch_id,revision:payload.revision,translations:new Map(),mode:payload.mode};
+ return {original:payload.original,caption:result.caption,tags,picks:tags.map((_,i)=>i),index:payload.index,batch:archived?null:payload.batch_id,revision:payload.revision,translations:new Map(),mode:payload.mode};
 }
 function session(f){
  if(!f)return;
@@ -174,9 +151,14 @@ function session(f){
 }
 function paint(f=active()){
  const s=session(f),row=s?.rows[s.at],lang=s?.lang||ui.initialLanguage||'yue',tr=row?.translations.get(lang);
- const tools= f&&terminal(f)&&f.path?btn('regenerate',I('sync',15)+(row?'重新生成':'重试生成文案'),'btn light',!!s.busy)+`<span class="sub">${row?.mode==='frames'?'依据关键帧生成':row?.mode==='video'?'整段视频理解':''}</span>`:btn('manual','分步处理 →','minor');
- $('caption').innerHTML=tdCard({english:row?.caption,translated:tr?.caption,status:row?(tr?.state||'loading'):'idle',language:lang,tags:row?.tags,hasPrev:s?.at>0,busy:!!s?.busy,selected:row?.picks,tool:tools});
- if(row&&!tr)void translate(f,s,row,lang);
+ let tools= f&&terminal(f)&&f.path?btn('regenerate',I('sync',15)+(row?'重新生成':f.video_only?'生成文案':'重试生成文案'),'btn light',!!s.busy)+`<span class="sub">${row?.mode==='frames'?'依据关键帧生成':row?.mode==='video'?'整段视频理解':''}</span>`:btn('manual','分步处理 →','minor');
+ if(f?.out&&canTD())tools+=wbtn('handoff','转入精细化制作'+I('arrow',16),'btn primary');
+ if(f&&terminal(f))tools+=creativeTools(f); $('caption').innerHTML=tdCard({source:sourcePane(f,s,row,lang),english:row?.caption,translated:tr?.caption,status:row?(tr?.state||(promptSetup()?'failed':'loading')):'idle',language:lang,tags:row?.tags,hasPrev:s?.at>0,busy:!!s?.busy,selected:row?.picks,tool:tools});
+ if(f?.video_only&&!row){
+    const help=document.querySelector('.tdEn');if(help)help.textContent=f.out?'视频已在本机优化。需要英文和译文时，点击下方「生成文案」。':terminal(f)?'本次本机优化未完成，可重新导入。':'正在本机处理视频，不会上传素材。';
+ }
+ if(f&&s&&(originalRaw(f,s,row)||originalEnglish(f,s,row))&&!s.showOriginalEnglish&&!promptSetup()&&(!f.archived||s.sourceRequested))void ensureOriginalTranslation(f,s,row,lang);
+ if(row&&!tr&&!promptSetup())void translate(f,s,row,lang);
 }
 async function translate(f,s,row,lang){
  const state={state:'loading'};row.translations.set(lang,state);
@@ -234,61 +216,56 @@ async function refresh(){
  finally{if(n===ui.request)ui.timer=setTimeout(refresh,ui.live.some(f=>!terminal(f))?1000:10000)}
 }
 function talk(){
- const id=ui.focus||'none';
+ const id=conversationID()||'none';
  if(!ui.chat.has(id))ui.chat.set(id,{turns:[],busy:false,draft:''});
  return ui.chat.get(id);
 }
-function chatView(){
- const convo=talk();
- $('messages').innerHTML=convo.turns.map(t=>`<div class="msg ${t.role}">${esc(t.content)}</div>`).join('')+(convo.busy?'<div class="msg">小马正在思考…</div>':'')+(convo.error?`<div class="fault mini">${esc(convo.error)} ${btn('repeat','重试','minor')}</div>`:'');
- $('send').disabled=convo.busy;$('ask').value=convo.draft;$('talk').scrollTop=$('talk').scrollHeight;
-}
-async function ask(retry=false){
- const convo=talk(),question=$('ask').value.trim();
- if(convo.busy)return;
- if(!ui.config?.providers?.[ui.config?.writer_provider]?.has_key){setup();return}
- if(!retry){
-    if(!question)throw Error('请输入想问小马的问题。');
-    convo.turns.push({role:'user',content:question});convo.draft='';
- }
- const f=active(),s=session(f),row=s?.rows[s.at];
- convo.busy=true;convo.error='';chatView();
- try{
-   const r=await send('/api/ark/ask',{turns:convo.turns.slice(-9),context:{english:row?.caption,translated:row?.translations.get(s.lang)?.caption,language:s?.lang,status:f?.status,mode:row?.mode,progress:f?.stage}});
-   convo.turns.push({role:'assistant',content:r.reply});
- }catch(e){convo.error=e.message}
- finally{convo.busy=false;if(talk()===convo)chatView()}
-}
+
 function teach(i){
  const tips=[['选择素材','点「一键全流程」，选本地视频，或贴入授权作品链接，可混合十个平台。每行一条，单次最多 20 条。'],['确认并开始','先在偏好设置启用视觉模型，使用链接时还需要 TikHub。点击「开始一键全流程」，可在历史任务里看进度或取消。'],['看文案、存成品','英文下方默认是粤语。用右上角切换语言，点「换一条」看下一条。「重新生成」会再次调用模型。检查预览后下载成品。']];
  const tip=tips[i];popup('help',`小马带你操作　${i+1} / 3`,`<div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>${tip[0]}</b><p>${tip[1]}</p></div></div><div class="bar">${i?btn('help:'+(i-1),'上一步'):''}<div class="fill"></div>${i<2?btn('help:'+(i+1),'下一步','btn primary'):btn('create','选择素材','btn primary')}</div>`);
 }
 async function action(v){
  const [k,arg]=v.split(':'),f=active(),s=session(f),row=s?.rows[s?.at],lang=s?.lang;
- if(ui.submitting)return;
+ if(ui.submitting||ui.aiBusy)return;
  switch(k){
  case 'work':$('work').scrollIntoView();break;
- case 'create':case 'oneClick':ui.back=false;prepare();break;
+ case 'create':case 'oneClick':ui.back=false;if(tdSection()!=='quick')await routeTD('quick');prepare(k==='oneClick'&&$('quickLink')?.value.trim()?'links':'file');break;
+ case 'pickLocal':$('localChooser').click();break;
+ case 'quickLinkStart':ui.back=false;prepare('links');if(!$('links').value.trim())$('links').focus();break;
+ case 'dlOnly':await openDownloadPanel();break;
+ case 'editOriginal':editOriginal(f,s);break;
+ case 'submitOriginal':await submitOriginal(f,s);break;
+ case 'sourceEnglish':if(s){s.showOriginalEnglish=!s.showOriginalEnglish;paint()}break;
+ case 'retryOriginal':if(promptSetup()){ui.back=false;setup();break}if(s){s.sourceRequested=true;sourceState(f,s,row).translations.delete(lang);paint()}break;
+ case 'copyOriginal':{
+   const source=sourceDisplay(f,s,row,lang);if(!source)return;
+   try{await navigator.clipboard.writeText(source);flash('已复制原文'+(s.showOriginalEnglish?'英文':sourceLanguageName(lang))+'译文')}
+   catch{popup('copy','选中后复制','<textarea id="selected" readonly>'+esc(source)+'</textarea>');$('selected').select()}break
+ }
  case 'file':case 'links':prepare(k);break;
  case 'tutorial':teach(0);break;
  case 'help':teach(+arg);break;
  case 'setupThen':ui.back=true;setup();break;
  case 'config':ui.back=false;setup();break;
- case 'close':closePanel();break;
+ case 'close':if(ui.dialog==='config'&&ui.back){ui.back=false;prepare(ui.source);break}closePanel();break;
  case 'history':history();break;
- case 'open':ui.focus=arg;closePanel();render(true);break;
- case 'save':await saveSettings();break;
- case 'start':await submit();break;
+ case 'open':if(tdSection()!=='quick')await routeTD('quick');ui.focus=arg;closePanel();render(true);break;
+ case 'connectAI':await configureModels('connect');break;
+ case 'removeAI':await configureModels('clear');break;
+ case 'useDefault':resetChoices();break;
+ case 'checkSaved':await verifyChannels();break;case 'save':await saveSettings();break;
+ case 'localOnly':await submit(true);break;case 'start':await submit();break;
  case 'cancel':if(f&&!terminal(f)){await send('/api/autoflow/cancel',{id:f.id});await refresh()}break;
  case 'refresh':await readSettings();await refresh();break;
  case 'reloadMedia':preview(f,true);break;
  case 'send':case 'repeat':await ask(k==='repeat');break;
- case 'resetChat':ui.chat.delete(ui.focus||'none');chatView();break;
- case 'manual':location.href='./index.html';break;
- case 'regenerate':await another(f,s,true);break;
- case 'another':await another(f,s);break;
+ case 'resetChat':ponyNext();break;
+ case 'manual':await routeTD('src');break;
+ case 'regenerate':if(!ui.config?.providers?.gemini?.has_key){ui.back=false;setup();break}if(f?.video_only&&!confirm('将把该视频或关键帧发送至个人模型服务，用于理解和生成文案。继续吗？'))break;await another(f,s,true);break;
+ case 'another':if(promptSetup()&&s.at+1>=s.rows.length){ui.back=false;setup();break}await another(f,s);break;
  case 'previous':if(s.at>0){s.at--;paint()}break;
- case 'retryTranslation':row.translations.delete(lang);paint();break;
+ case 'retryTranslation':if(promptSetup()){ui.back=false;setup();break}row.translations.delete(lang);paint();break;
  case 'tag':row.picks=row.picks.includes(+arg)?row.picks.filter(i=>i!==+arg):[...row.picks,+arg].sort((a,b)=>a-b);paint();break;
  case 'english':case 'translated':case 'captionCopy':case 'tagCopy':{
     const tags=row.picks.map(i=>row.tags[i]).join(' ');
@@ -305,18 +282,16 @@ document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=I(i.dataset.icon
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-go]');if(el&&!el.disabled)handle(el.dataset.go)});
 document.addEventListener('input',e=>{if(e.target.id==='ask')talk().draft=e.target.value;if(e.target.id==='links')ui.links=e.target.value});
 document.addEventListener('change',e=>{
- if(e.target.id==='tdTarget'){if(active())session(active()).lang=e.target.value;else ui.initialLanguage=e.target.value;paint()}
+ if(e.target.id==='tdTarget'){if(active()){const s=session(active());s.lang=e.target.value;s.showOriginalEnglish=false;s.sourceRequested=true}else ui.initialLanguage=e.target.value;paint()}
  if(e.target.id==='files'){ui.files=Array.from(e.target.files);chosen()}
 });
-$('panel').addEventListener('cancel',e=>{if(ui.submitting)e.preventDefault()});
+$('panel').addEventListener('cancel',e=>{if(ui.submitting||ui.aiBusy)e.preventDefault()});
 $('panel').addEventListener('close',()=>{if(!$('panel').open)$('body').replaceChildren()});
 $('ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();handle('send')}});
 document.addEventListener('dragover',e=>{e.preventDefault();document.querySelector('.drop')?.classList.add('hot')});
 document.addEventListener('dragleave',()=>document.querySelector('.drop')?.classList.remove('hot'));
-document.addEventListener('drop',e=>{e.preventDefault();if(!ui.submitting&&e.dataTransfer?.files?.length)prepare('file',e.dataTransfer.files)});
+document.addEventListener('drop',e=>{e.preventDefault();if(W.page!=='td'||tdSection()!=='quick')return;if(!ui.submitting&&e.dataTransfer?.files?.length)prepare('file',e.dataTransfer.files)});
 async function boot(){
  render(true);
  try{await readSettings();await refresh()}catch(e){refreshBanner(e.message)}
 }
-void boot();
-

@@ -89,7 +89,7 @@ def schema(c):
         id integer primary key,aid integer not null,at text not null,old_name text,new_name text)''')
     c.execute('create index if not exists principal_changes_by_time on principal_changes(aid,at)')
     c.execute('''create trigger if not exists ark_principal_transfer after update of principal on registrations
-        when new.aid is not null and coalesce(new.principal,'')<>coalesce(old.principal,'') and new.origin<>'团队同步'
+        when new.aid is not null and coalesce(new.principal,'')<>coalesce(old.principal,'')
         begin
         insert into principal_changes(aid,at,old_name,new_name)
         values(new.aid,strftime('%Y-%m-%dT%H:%M:%S','now','+8 hours')||'+08:00',coalesce(old.principal,''),coalesce(new.principal,''));
@@ -191,84 +191,6 @@ def detail(c,rid):
     return d
 def extras(c):
     return [dict(x) for x in c.execute("select id as reg_id, platform,name as label, principal as owner,issue,origin from registrations where aid is null order by id desc")]
-# Only authorized internet packets carry these cards. Files used for analytics,
-# plain LAN copies, exports and the general roster never include login values.
-LOGIN_FIELDS=()
-def with_team_cards(doc,box):
-    import appdb as a
-    cards={}
-    targets={x[0]:(x[1],x[2]) for x in doc['people'] if not x[7]}
-    with a.connection() as c:
-        for row in c.execute("""select r.id,r.platform,r.handle,g.launched,g.initial,g.email,g.password,g.factor
-                from registrations g join roster r on r.id=g.aid where not r.archived"""):
-            i=row['id']
-            if targets.get(i)!=(row['platform'],row['handle']):continue
-            card={k:row[k] or '' for k in ('launched','initial')}
-            for k in LOGIN_FIELDS:
-                if not row[k]:continue
-                value=unseal(row[k]) if row[k].startswith('dpapi:') else ''
-                if not value:
-                    card[k]=None
-                    continue
-                record=['ark.team.profile.1',doc['generated'],i,row['platform'],row['handle'],k,value]
-                card[k]=box.encrypt(a.pack(record).encode()).hex()
-            cards[str(i)]=card
-    return dict(doc,ext=dict(doc['ext'],teamCards=cards))
-
-def team_map(c):
-    import appdb as a,syncdesk as desk,teamsync as net
-    if desk.collector():
-        if (a.DATA/'internet.host').is_file():return None
-        return {}
-    if (a.LEGACY!=desk.client_base() or not (a.DATA/'internet.device').is_file()
-        or not desk.stamp() or desk.stamp()!=a.get(c,'team.stamp')
-        or net.state().get('phase') not in ('online','offline','failed')):return {}
-    return a.get(c,'team.patchMap',{})
-
-def team_directory(c,u,people):
-    # No change to the scoped roster used by reports, permissions, or edits.
-    scope=team_map(c)
-    if scope=={}:return []
-    def shared(p):
-        return not p['archived'] and (scope is None or str(p['id']) in scope)
-    for p in people:p['team_card']=shared(p)
-    if u['role']=='owner':return []
-    seen={p['id'] for p in people}
-    fields=('id','reg_id','platform','handle','public_handle','label','owner','subject','profile_url','paused','origin','influencer')
-    return [dict({k:p.get(k) for k in fields},team_card=True,profile_only=True)
-            for p in active(c) if shared(p) and p['id'] not in seen]
-
-def team_record(c,u,rid):
-    import appdb as a,syncdesk as desk
-    if type(rid) is not int or not c.execute('select 1 from members where enabled=1 and id=? and role=?',(u['id'],u['role'])).fetchone():
-        raise PermissionError
-    scope=team_map(c)
-    p=next((r for r in active(c) if r['reg_id']==rid),None)
-    if not p or (scope is not None and str(p['id']) not in scope):raise PermissionError
-    if scope is None:
-        r=c.execute('select launched,initial,email,password,factor,revision from registrations where id=?',(rid,)).fetchone()
-        return p,dict(r),p['id'],str(r['revision'])
-    host=scope[str(p['id'])]
-    doc=json.loads((desk.client_base()/'team.json').read_text('utf8'))
-    cards=doc.get('ext',{}).get('teamCards',{})
-    card=cards.get(str(host))
-    return p,card,host,a.get(c,'team.stamp')
-
-def team_profile(u,d):
-    import appdb as a,syncdesk as desk,teamsync as net,systemdesk
-    rid=d.get('id')
-    with a.connection() as c:
-        p,card,host,stamp=team_record(c,u,rid)
-        key=[stamp,host,p['platform'],p['handle']]
-        remote=not desk.collector()
-        if 'field' not in d:
-            fields={k:('unavailable' if card is None else 'empty' if k not in card
-                      else 'error' if card[k] is None else 'saved' if card[k] else 'empty') for k in LOGIN_FIELDS}
-            return dict(key=key,fields=fields,remote=remote,ready=card is not None,
-                        launched=(card or {}).get('launched'),initial=(card or {}).get('initial'),
-                        name=p['label'],platform=p['platform'],handle=p['public_handle'],
-                        homepage=p['profile_url'],principal=p['owner'],subject=p['subject'])
-        raise PermissionError('不共享登录信息')
 
 def pause_history(c):
     row=c.execute("select value from prefs where name='capture.pauseHistory'").fetchone()

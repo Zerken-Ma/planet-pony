@@ -4,6 +4,8 @@ from collections import Counter,defaultdict
 from statistics import median,mean
 import json,re,unicodedata,hashlib,sqlite3,zlib,base64
 import appdb as a
+from metrics import (ratio, valid, total, med, credit_totals, distribution_totals,
+                     summary, grouped, compare)
 from matrix import CN,instant,periods,reader,key,Source,day_start
 REV='20261221-publication-2'
 LABELS=dict(missing_start='缺期初记录',missing_end='缺期末记录',missing_both='两端都缺记录',
@@ -24,16 +26,6 @@ def schema(c):
         'biz_tasks(id integer primary key,uid integer,at text,topic text,state text,period text)']:
         c.execute('create table if not exists '+ddl)
     c.execute('create index if not exists biz_dates on biz_patch(edge,aid)')
-def ratio(n,d):
-    return n/d if n is not None and d and d>0 else None
-def valid(x):
-    return type(x)==int and 0<=x<=9007199254740991
-def total(xs):
-    values=[x for x in xs if x is not None]
-    return sum(values) if values else None
-def med(xs):
-    values=[x for x in xs if x is not None]
-    return median(values) if values else None
 def when(s):
     try:return instant(s)
     except (ValueError,TypeError,OverflowError):return None
@@ -381,24 +373,6 @@ def performance(c,r,people,f,light=False):
     if not light:
         _annotate_gaps(r,people,f,receipt_events,profiles)
         r['period_status']='部分结算' if overall['excluded'] or overall['partial_month'] or overall['unknown'] else ('含区间推定' if overall['inferred_new'] else '已结算')
-
-def credit_totals(accounts):
-    fresh=[x for x in accounts if x.get('initial_followers') is not None and x['delta'] is not None]
-    old=[x for x in accounts if x.get('initial_followers') is None and x['delta'] is not None]
-    return dict(counted_accounts=len(old)+len(fresh),comparable_accounts=len(old),initial_accounts=len(fresh),
-                initial_growth=sum(x['delta'] for x in fresh),initial_followers=sum(x['initial_followers'] for x in fresh),
-                natural_net=total(x['delta'] for x in old))
-
-def distribution_totals(accounts,posts):
-    return dict(accounts_total=len(accounts),works_total=len(posts),
-                fans_total=total(x.get('stock') for x in accounts),
-                fan_coverage=sum(x.get('stock') is not None for x in accounts),
-                net=total(x['delta'] for x in accounts),
-                **credit_totals(accounts),
-                views_total=total(w.get('stock') for w in posts),
-                view_coverage=sum(w.get('stock') is not None for w in posts),
-                added_views=total(w['delta'] for w in posts),
-                comparable_posts=sum(w['delta'] is not None for w in posts))
 
 def unique_works(posts):
     """Deduplicate visible cross-posts without ever splicing two accounts' counters."""
@@ -788,54 +762,6 @@ def report_trend(c,people,until,k,f):
         rows.pop()
     return rows[::-1]
 
-def summary(accounts,posts):
-    byacc=defaultdict(list)
-    for w in posts:byacc[w['account_id']].append(w)
-    new=[w for w in posts if w['new']]
-    credits=credit_totals(accounts)
-    count=credits['comparable_accounts']
-    fans=total(x.get('stock') for x in accounts)
-    net=total(x['delta'] for x in accounts)
-    views=total(w['delta'] for w in posts)
-    pairs=[]
-    for x in accounts:
-        play=total(w['delta'] for w in byacc[x['account_id']])
-        if play and x['delta']!=None and x.get('initial_followers') is None:pairs.append((x['delta'],play))
-    social=[w['social'] for w in posts if w.get('engage')!=None]
-    def hit(metric):
-        v=[w[metric]['views'] for w in new if w.get(metric) and valid(w[metric]['views'])]
-        return ratio(sum(n>=10000 for n in v),len(v)),len(v)
-    rate24,n24=hit('h24');rate7,n7=hit('d7')
-    vs=[w['stock'] for w in new if w.get('stock')!=None]
-    hist=[w['stock'] for w in posts if w.get('stock')!=None]
-    hits=sum(n>=10000 for n in vs)
-    return dict(n=len(accounts),valid=count,**credits,coverage=ratio(count,len(accounts)),net=net,fans=fans,views=views,
-        plays=total(hist),pub=len(new) if new or any(w.get('published_at') and w.get('last') for w in posts) else None,
-        per_account=ratio(net,credits['counted_accounts']),avg=ratio(views,sum(w['delta']!=None for w in posts)),typical=med(vs),
-        growth=ratio(credits['natural_net'],total(x['first']['followers'] for x in accounts if x['delta']!=None and x.get('initial_followers') is None)),
-        efficiency=ratio(sum(x*1000 for x,y in pairs),sum(y for x,y in pairs)),epairs=len(pairs),mid=med(x*1000/y for x,y in pairs),
-        mature=len(vs),viral=hits if vs else None,hit=ratio(hits,len(vs)),rate24=rate24,n24=n24,rate7=rate7,n7=n7,
-        historical=ratio(sum(n>=10000 for n in hist),len(hist)),works=len(posts),new_hits=sum(bool(w.get('crossed')) for w in posts),
-        engagement=ratio(sum(s['likes']+s['comments'] for s in social),sum(s['views'] for s in social)),social=len(social),
-        frequency=ratio(len(new),len(accounts)) if new else None,active=len({w['account_id'] for w in new}))
-def grouped(r,k):
-    aa=defaultdict(list);ww=defaultdict(list)
-    for x in r['accounts']:
-        if k=='owner' and x.get('segments'):
-            for own in dict.fromkeys(z['owner'] for z in x['segments']):
-                seq=[z for z in x['segments'] if z['owner']==own]
-                aa[own or '未填写'].append(dict(x,owner=own,first=seq[0]['first'],last=seq[-1]['last'],
-                    delta=sum(z['delta'] for z in seq),stock=x.get('stock') if own==x['owner_at_end'] else None))
-        else:aa[x.get(k) or '未填写'].append(x)
-    for x in r['works']:ww[x.get(k) or '未填写'].append(x)
-    return [dict(name=n,**summary(aa[n],ww[n])) for n in dict.fromkeys([*aa,*ww])]
-def compare(r,prev):
-    output={}
-    for key_ in ['accounts_total','net','growth','added_views','old_views','new_views','published_total','fans_total','works_total','views_total','viral','comparable_accounts','comparable_posts']:
-        x,y=[v['overall'].get(key_) for v in [r,prev]]
-        d=x-y if x!=None and y!=None else None
-        output[key_]=dict(now=x,prev=y,delta=d,rate=ratio(d,y))
-    return output
 def previous(u,r,f):
     import report
     until=f.get('compareEnd') or r['start'][:10]
@@ -1000,57 +926,21 @@ METRICS=dict(net='总净涨粉',natural_net='存量净涨粉',initial_growth='�
 # A numeric correction belongs to one account/object and one settlement edge.
 # Stored observations stay immutable; the next period reads the same edge.
 def patch_mode(c,u):
-    import syncdesk as desk,teamsync as net,systemdesk
-    role=u['role']
-    if role not in ('owner','staff','reader') or systemdesk.summary_only(c,u):return ''
-    if not c.execute('select 1 from members where id=? and role=? and enabled=1',(u['id'],role)).fetchone():return ''
-    if desk.collector():
-        if (a.DATA/'internet.host').is_file():return 'host'
-        return 'local' if role=='owner' else ''
-    if a.LEGACY==desk.client_base() or (a.DATA/'internet.device').is_file():
-        if not (a.DATA/'internet.device').is_file() or not desk.stamp() or desk.stamp()!=a.get(c,'team.stamp'):return ''
-        if net.state().get('phase') not in ('online','offline','failed'):return ''
-        return 'remote'
-    return 'local' if role=='owner' else ''
+    import systemdesk
+    if u['role']!='owner' or systemdesk.summary_only(c,u):return ''
+    active=c.execute("select 1 from members where id=? and role='owner' and enabled=1",(u['id'],)).fetchone()
+    return 'local' if active else ''
 
 def patch_capability(c,u):
-    mode=patch_mode(c,u)
-    if not mode:return dict(available=False,remote=False,message='尚未加入团队或无账号明细权限。')
-    if mode!='remote':
-        return dict(available=True,remote=False,message='修订在采集机保存后随团队快照同步。' if mode=='host' else '本机独立工作区，修订仅在本机生效。')
-    ready=a.get(c,'team.patchProtocol')==1
-    import teamsync
-    note=a.get(c,'team.patchService','')
-    if teamsync.state().get('phase') in ('offline','failed'):note='当前团队同步离线，恢复后自动提交排队中的修订。'
-    msg=('采集机支持修订。'+(note or '中继尚未验证。')+' 收到采集机回执及最新快照后生效。') if ready else '尚未收到支持修订的采集机快照，申请仅暂存本机。'
-    return dict(available=ready and not note.startswith('不可用'),remote=True,message=msg)
+    enabled=bool(patch_mode(c,u))
+    return dict(available=enabled,remote=False,message='修订仅在本机生效。' if enabled else '请由本机所有者修订。')
 
-# Pauses are not archive events or metric edits. Use the authenticated outbox
-# and acknowledgements, with a per-account version to reject stale toggles.
 def usage_status(c,u,people):
-    mode=patch_mode(c,u)
-    remote=mode=='remote'
-    ready=mode in ('host','local') or (remote and a.get(c,'team.pauseProtocol')==1 and a.get(c,'team.patchProtocol')==1)
-    lookup=team_mapping(c) if remote else {}
-    archived=set(a.get(c,'team.sourceArchived',[]))
-    current={p['id']:p for p in people}
-    for i,p in current.items():
-        p['can_pause']=bool(ready and not p['archived'] and u['role']!='reader' and (not remote or str(i) in lookup))
-        p['source_archived']=i in archived
-    if not remote:return
-    seen=set()
-    for row in c.execute("select aid,payload,state from biz_out where uid=? order by rowid desc",(u['id'],)):
-        i=row['aid']
-        if i not in current or i in seen:continue
-        doc=json.loads(row['payload'])
-        if doc.get('op')!='usage':continue
-        seen.add(i)
-        p=current[i]
-        if row['state']=='synced' or doc['epoch']!=p['pause_epoch']:continue
-        p['usage_state']=row['state']
-        p['usage_target']=doc['paused']
+    ready=bool(patch_mode(c,u))
+    for p in people:
+        p['can_pause']=ready and not p['archived']
 
-def change_usage(c,p,q,actor,device=''):
+def change_usage(c,p,q,actor):
     import systemdesk,time
     if type(q.get('paused')) is not bool or type(q.get('epoch')) is not int or type(q.get('aid')) is not int:
         raise ValueError('账号状态格式错误。')
@@ -1062,49 +952,25 @@ def change_usage(c,p,q,actor,device=''):
     if q['epoch']!=len(events) or q['paused']==bool(len(events)%2):return 'conflict'
     events.append(max(time.time_ns()//1000000,events[-1]+1 if events else 1))
     a.setval(c,'capture.pauseHistory',data)
-    systemdesk.audit(c,actor,'暂停使用' if q['paused'] else '恢复使用','账号 '+key+(' · 团队设备 '+device[:12] if device else ''))
+    systemdesk.audit(c,actor,'暂停使用' if q['paused'] else '恢复使用','账号 '+key)
     return 'synced'
 
 def submit_usage(u,d):
-    import secrets,systemdesk,teamsync
+    import secrets
     aid=d.get('aid')
     if type(aid) is not int or u['role'] not in ('owner','staff'):raise PermissionError
     with a.connection(True) as c:
         p=next((x for x in a.roster(c,u) if x['id']==aid),None)
         if not p:raise PermissionError
         usage_status(c,u,[p])
-        if not p['can_pause']:raise ValueError('请先同步支持暂停使用的团队版本。')
+        if not p['can_pause']:raise ValueError('请由本机所有者操作有效账号。')
         if type(d.get('epoch')) is not int or d['epoch']!=p['pause_epoch'] or type(d.get('paused')) is not bool or d['paused']==p['paused'] or d.get('identity')!=[p['platform'],p['handle'],p['public_handle']]:
             raise ValueError('登记或状态已变化，请刷新后重试。')
         q=dict(op='usage',id=secrets.token_hex(16),aid=aid,epoch=d['epoch'],paused=d['paused'],
                **{k:p[k] for k in ('platform','handle','legacy','public_handle')})
-        mode=patch_mode(c,u)
         label='暂停使用' if q['paused'] else '恢复使用'
-        if mode=='remote':
-            if p.get('usage_state') in ('sent','queued'):raise ValueError('已提交，请等待采集机确认。')
-            q['aid']=team_mapping(c)[str(aid)]
-            msg=label+'已排队，采集机确认后全队生效。'
-            c.execute("insert into biz_out(id,uid,aid,payload,at,state,message) values(?,?,?,?,?,'queued',?)",
-                      (q['id'],u['id'],aid,a.pack(q),a.stamp(),msg))
-            systemdesk.audit(c,u['id'],label,'提交团队 · 账号 '+str(aid))
-        else:
-            if change_usage(c,p,q,u['id'])!='synced':raise ValueError('状态已更新，请刷新。')
-            msg='已'+label+'，历史记录保留。'
-    teamsync.WAKE.set()
-    return dict(queued=mode=='remote',message=msg)
-
-def accept_usage(device,q):
-    import systemdesk,teamsync
-    with a.connection(True) as c:
-        if c.execute('select 1 from biz_in where id=?',(q['id'],)).fetchone():return
-        state='rejected'
-        try:
-            p=next((x for x in a.roster(c,{'role':'owner'}) if x['id']==q['aid']),None)
-            state=change_usage(c,p,q,0,device)
-        except (ValueError,KeyError,TypeError):pass
-        c.execute('insert into biz_in values(?,?,?,?,null)',(q['id'],device,state,a.stamp()))
-        if state!='synced':systemdesk.audit(c,0,'账号状态未变更',device[:12]+' '+state)
-    teamsync.WAKE.set()
+        if change_usage(c,p,q,u['id'])!='synced':raise ValueError('状态已更新，请刷新。')
+    return dict(queued=False,message='已'+label+'，历史记录保留。')
 
 def patch_status(c,u):
     cap=patch_capability(c,u)
@@ -1119,20 +985,6 @@ def patch_status(c,u):
                          **{k:body[k] for k in ('obj','field','edge','value')}))
         if len(rows)>=50:break
     return dict(cap,rows=rows)
-
-def team_mapping(c):
-    import syncdesk
-    lookup=a.get(c,'team.patchMap')
-    if lookup is not None:return lookup
-    # First start after an upgrade may still have a pre-protocol snapshot.
-    raw=json.loads((syncdesk.client_base()/'team.json').read_text('utf8'))
-    by_key={(p,h):i for i,p,h,_,_,_,_,arch,_ in raw['people'] if not arch}
-    return {str(x['id']):by_key[x['platform'],x['handle']] for x in a.roster(c,dict(role='owner'))
-            if (x['platform'],x['handle']) in by_key}
-
-def cell_epoch(c,aid,obj,edge,field):
-    return c.execute('select coalesce(max(id),0) from biz_patch where id>0 and aid=? and obj=? and edge=? and field=?',
-                     (aid,obj,edge,field)).fetchone()[0]
 
 def check_metric(q):
     import systemdesk
@@ -1170,7 +1022,7 @@ def record_metric(c,q,actor):
     return cur.lastrowid
 
 def submit_metric(u,d,r):
-    import systemdesk,teamsync,secrets
+    import systemdesk,secrets
     aid=int(d['aid']);obj=str(d.get('obj',''));slot=d.get('slot','last');field=d['field']
     if not d.get('version') or r.get('frozen'):raise ValueError('请刷新当前非冻结档期后再修订。')
     value=str(d.get('value','')).strip()
@@ -1186,80 +1038,21 @@ def submit_metric(u,d,r):
         if not mode or not profile:raise PermissionError
         q.update({k:profile[k] for k in ('platform','handle','legacy')})
         if not check_current(c,profile,q):raise ValueError('边界值已变化，请刷新后重新核对。')
-        if mode=='remote':
-            host_id=team_mapping(c).get(str(aid))
-            if not host_id:raise PermissionError
-            q['aid']=host_id
-            q['epoch']=a.get(c,'team.patchEpochs',{}).get(a.pack([host_id,obj,edge,field]),0)
-            for data, in c.execute("select payload from biz_out where aid=? and state in ('queued','sent')",(aid,)):
-                old=json.loads(data)
-                if old['obj']==obj and old['edge']==edge:raise ValueError('此结算点已有待处理修订，请等待采集机回执。')
-            state='queued'
-            msg='已暂存，等待升级后的采集机快照。' if a.get(c,'team.patchProtocol')!=1 else '等待提交采集机，原值暂时保留。'
-        else:
-            record_metric(c,q,u['id'])
-            state='applied';msg='本机已生效。'+('等待团队快照同步。' if mode=='host' else '')
+        record_metric(c,q,u['id'])
+        state='applied';msg='本机已生效。'
         c.execute('insert into biz_out(id,uid,aid,payload,at,state,message) values(?,?,?,?,?,?,?)',
                   (q['id'],u['id'],aid,a.pack(q),a.stamp(),state,msg))
         systemdesk.audit(c,u['id'],'经营分析','修订 '+field+' 账号 '+str(aid)+' '+state)
-    teamsync.WAKE.set()
     return dict(id=q['id'],state=state,message=msg)
 
-
-def can_send_metric(c,row):
-    # Check the original user's live grants again when a delayed request leaves.
-    user=c.execute('select id,role from members where id=? and enabled=1',(row['uid'],)).fetchone()
-    if not user or patch_mode(c,user)!='remote':return False
-    p=next((s for s in a.roster(c,user) if s['id']==row['aid']),None)
-    doc=json.loads(row['payload'])
-    if doc.get('op')=='usage' and (not p or user['role']=='reader' or a.get(c,'team.pauseProtocol')!=1 or
-        doc['epoch']!=p['pause_epoch'] or doc['public_handle']!=p['public_handle']):return False
-    return bool(p and team_mapping(c).get(str(p['id']))==doc['aid'] and
-                all(doc[k]==p[k] for k in ('platform','handle','legacy')))
-
-def accept_metric(device,q):
-    """Authenticated devices have the registered projection only, never private or archived accounts."""
-    import systemdesk,teamsync,syncdesk
-    if not syncdesk.collector() or not isinstance(q,dict) or not isinstance(q.get('id'),str) or not re.fullmatch('[a-f0-9]{32}',q['id']):return
-    if q.get('op')=='usage':return accept_usage(device,q)
-    key=q['id']
-    with a.connection(True) as c:
-        if c.execute('select 1 from biz_in where id=?',(key,)).fetchone():return
-        state='rejected';patch=None
-        try:
-            check_metric(q)
-            profile=next((x for x in a.roster(c,{'role':'owner'}) if x['id']==q['aid']),None)
-            if not profile:raise PermissionError
-            epoch=cell_epoch(c,q['aid'],q['obj'],q['edge'],q['field'])
-            if type(q.get('epoch')) is not int or epoch!=q['epoch'] or not check_current(c,profile,q):
-                state='conflict'
-            else:
-                patch=record_metric(c,q,0)
-                state='synced'
-        except (KeyError,ValueError,TypeError,PermissionError,OverflowError):pass
-        c.execute('insert into biz_in values(?,?,?,?,?)',(key,device,state,a.stamp(),patch))
-        systemdesk.audit(c,0,'团队修订','设备 '+device[:12]+' '+state+(' 记录 '+str(patch) if patch else ''))
-    teamsync.WAKE.set()
-
-def patch_api(u,d):
-    import teamsync
-    retry=d['action']=='patchRetry'
-    with a.connection(retry) as c:
-        if not retry:return patch_status(c,u)
-        row=c.execute('select * from biz_out where uid=? and id=?',(u['id'],d.get('id'))).fetchone()
-        if not row or not can_send_metric(c,row):raise PermissionError
-        if row['state']!='failed':raise ValueError('仅可重发传输失败的申请。')
-        msg='已排队重新发送。'
-        c.execute("update biz_out set state='queued',message=? where id=?",(msg,row['id']))
-    teamsync.WAKE.set()
-    return dict(id=row['id'],state='queued',message=msg)
 
 def dispatch(u,d):
     import report,systemdesk
     f=d.get('filter') or {};op=d.get('action','compare')
     admin=u['role']=='owner'
     if op=='pauseAccount':return submit_usage(u,d)
-    if op in ('patchStatus','patchRetry'):return patch_api(u,d)
+    if op=='patchStatus':
+        with a.connection() as c:return patch_status(c,u)
     if op=='patch':
         if d.get('field') not in ('views','followers') and not admin:raise PermissionError()
         if not admin:
@@ -1270,8 +1063,7 @@ def dispatch(u,d):
         if u['role']=='reader':raise PermissionError
         with a.connection(True) as c:
             if op=='focus':
-                import syncdesk
-                if not admin or not syncdesk.collector() or int(d['aid']) not in report.get_rows(c,u,{}):raise PermissionError
+                if not admin or int(d['aid']) not in report.get_rows(c,u,{}):raise PermissionError
                 key_='business.focus.'+str(int(d['aid']))
             else:key_='business.autoTask.'+str(u['id'])
             a.setval(c,key_,bool(d.get('enabled')))

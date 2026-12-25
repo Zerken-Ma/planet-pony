@@ -1,7 +1,7 @@
 """Local administration. Feedback is deliberately separate from identifiable event records."""
 from __future__ import annotations
 import contextlib, hashlib, json, os, re, secrets, sqlite3, threading, time, zlib, base64
-import tempfile, shutil, zipfile
+import tempfile, zipfile
 from pathlib import Path
 from datetime import datetime, timedelta, date
 import appdb as a
@@ -10,7 +10,6 @@ from web.vault import seal, unseal
 
 _request=threading.local()
 _guard=threading.RLock()
-_phase=('未处理','正处理','已处理')
 _outcomes=('新增素材','完成视频','生成文案','审核通过','退回修改','处理异常','增加','移除','外部发布')
 def bind(u):
     _request.uid=int(u['id']) if u else 0
@@ -21,22 +20,24 @@ def schema(c):
         'create index if not exists sd_by_time on sd_audit(at,uid)',
         'create table if not exists sd_work(id integer primary key,at text,uid integer,kind text,qty integer,detail text)',
         'create table if not exists sd_feedback(id text primary key,at text,body text,status integer,delivery text,changed text)',
-        'create table if not exists sd_overlap(aid integer primary key)',
         'create table if not exists sd_hold(uid integer,aid integer,primary key(uid,aid))',
         'create table if not exists sd_scope(uid integer primary key,mode text,items text)',
         'create table if not exists sd_teams(name text primary key,items text)',
     ):c.execute(sql)
 
+def guard(v):
+    if not isinstance(v,str):return v
+    if len(v)>4800 or re.search(r'(?i)bearer\s+|sk-[a-z0-9_-]{10}|access_token|api[_ -]?key\s*[:=]|password\s*[:=]|https?://[^ ]+[?&](?:key|auth|token)=',v):return ''
+    return v
+
 def text(v,limit=200):
-    import syncdesk
     val=str(v or '').strip()
-    if not val or len(val)>limit or not syncdesk.guard(val) or re.search(r'[\x00-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]',val):
+    if not val or len(val)>limit or not guard(val) or re.search(r'[\x00-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069]',val):
         raise ValueError('请检查长度并移除密钥、控制字符等敏感信息。')
     return val
 
 def audit(c,uid,kind,detail=''):
-    import syncdesk
-    info=syncdesk.guard(str(detail or '')[:400]) or '敏感字段已省略'
+    info=guard(str(detail or '')[:400]) or '敏感字段已省略'
     c.execute('insert into sd_audit(at,uid,kind,detail) values(?,?,?,?)',(a.stamp(),int(uid or 0),str(kind)[:48],info))
 
 def event(c,uid,kind,detail=''):
@@ -50,9 +51,9 @@ def observe(c):
     if 'sd_audit' not in tables:return
     uid=int(getattr(_request,'uid',0))
     for table,op,kind,detail,cond in (
-        ('roster_events','insert','new.kind',"'账号 # '||new.aid","new.aid in (select aid from registrations where origin<>'团队同步')"),
-        ('principal_changes','insert',"'负责人移交'","'账号 # '||new.aid","new.aid in (select aid from registrations where origin<>'团队同步')"),
-        ('registrations','update',"'编辑登记'","'登记 # '||new.id","new.origin<>'团队同步'"),
+        ('roster_events','insert','new.kind',"'账号 # '||new.aid","1"),
+        ('principal_changes','insert',"'负责人移交'","'账号 # '||new.aid","1"),
+        ('registrations','update',"'编辑登记'","'登记 # '||new.id","1"),
         ('roster','update of watched,handler',"'采集或成员分配调整'",
           "'账号 # '||new.id||' · 采集 '||new.watched||' · 成员 '||coalesce(new.handler,'未分配')",
           "new.watched is not old.watched or new.handler is not old.handler"),
@@ -72,14 +73,6 @@ def observe(c):
          begin insert into sd_audit(at,uid,kind,detail) values({when},{actor},{kind},{detail});{workload} end""")
 
 def default_scope():
-    # Approved team devices share the team's operational board. Explicit local grants win.
-    import syncdesk as sync
-    if sync.collector() and (a.DATA/'internet.host').is_file():
-        return 'all'
-    if (a.DATA/'internet.device').is_file() and a.LEGACY==sync.client_base() and sync.stamp():
-        import teamsync
-        if teamsync.state().get('phase') in ('online','offline'):
-            return 'all'
     return 'assigned'
 
 def scope(c,u):
@@ -132,73 +125,27 @@ def permissions(c,d):
 
 def version():
     h=hashlib.sha256()
-    for p in sorted([f for f in a.ROOT.iterdir() if f.suffix in ('.py','.js','.css','.html') and f.name not in ('compose.py','build.py') and not f.name.startswith('test_')]+list((a.ROOT/'adapters').glob('*.py'))+list((a.ROOT.parent/'TD/web').glob('*.py'))+list((a.ROOT.parent/'TD/web/static').glob('*.js'))):
+    for p in sorted([f for f in a.ROOT.iterdir() if f.suffix in ('.py','.js','.css','.html') and not f.name.startswith('test_')]+list((a.ROOT/'adapters').glob('*.py'))+list((a.ROOT.parent/'TD/web').glob('*.py'))+list((a.ROOT.parent/'TD/web/static').glob('*.js'))):
         h.update(p.name.encode());h.update(p.read_bytes())
     return h.hexdigest()[:14]
 
 def feedback(c,u,d):
-    import syncdesk as desk
-    connected=not desk.collector() and (a.DATA/'internet.device').is_file()
-    admin=u['role']=='owner' and not connected
+    admin=u['role']=='owner'
     at=a.stamp()
     if d['action']=='submit':
         body=text(d.get('body'),800)
         if len(body)<4:raise ValueError('请具体描述至少四个字。')
         c.execute('insert into sd_feedback values(?,?,?,?,?,?)',
-                  (secrets.token_hex(16),at,body,0,'queued' if connected else 'local',at))
+                  (secrets.token_hex(16),at,body,0,'local',at))
     elif d['action']=='status':
         if not admin:raise PermissionError()
         status=int(d['status'])
         if status not in range(3):raise ValueError('请选择处理进度。')
-        cur=c.execute("update sd_feedback set status=?,changed=? where id=? and changed=? and delivery in ('local','received')",
+        cur=c.execute("update sd_feedback set status=?,changed=? where id=? and changed=?",
                       (status,at,d['id'],d['changed']))
         if not cur.rowcount:raise ValueError('状态有变化，请刷新列表。')
         # Neither author nor operator identity is recorded for anonymous notes.
-    return dict(connected=connected,admin=admin,rows=a.query(c,'select * from sd_feedback order by at desc,id desc'))
-
-def sync_feedback():
-    """Anonymous feedback and authenticated metric edits share a sealed transport only."""
-    import syncdesk as desk,teamsync as net
-    if 'ARK_MATRIX_PATH' in os.environ:return
-    return _exchange_feedback(desk,net)
-
-def _exchange_feedback(desk,net):
-    if desk.collector():
-        if not (a.DATA/'internet.host').is_file():return
-        cfg=net.private('internet.host')
-        public,_,signing=net.crypto()
-        box=public.SealedBox(signing.SigningKey(bytes.fromhex(cfg['sign'])).to_curve25519_private_key())
-        ack=[]
-        for row in net.request('notes',cfg['token'])['rows']:
-            try:
-                raw=bytes.fromhex(row['sealed'])
-                if net.sha(raw)!=row['ticket']:continue
-                obj=json.loads(box.decrypt(raw))
-                if obj.get('metric')==1:
-                    net.process_metric(obj)
-                    ack.append(row['ticket'])
-                    continue
-                if not re.fullmatch('[a-f0-9]{32}',obj['id']):continue
-                at=datetime.fromisoformat(obj['at']).astimezone(a.CN).isoformat(timespec='seconds')
-                with a.connection(True) as c:
-                    c.execute('insert or ignore into sd_feedback values(?,?,?,0,?,?)',(obj['id'],at,text(obj['body'],800),'received',a.stamp()))
-            except (ValueError,TypeError,KeyError):pass
-            except sqlite3.Error:raise
-            except Exception:continue
-            ack.append(row['ticket'])
-        if ack:net.request('noted',cfg['token'],a.pack(ack).encode())
-    elif (a.DATA/'internet.device').is_file():
-        with a.connection() as c:
-            pending=a.query(c,"select id,at,body from sd_feedback where delivery='queued' order by at limit 5")
-        if not pending:return
-        public,_,signing=net.crypto()
-        box=public.SealedBox(signing.VerifyKey(bytes.fromhex(net.SIGNER)).to_curve25519_public_key())
-        _,token=net.device()
-        for r in pending:
-            raw=box.encrypt(a.pack(r).encode())
-            if net.request('note',token,raw).get('ok'):
-                with a.connection(True) as c:c.execute("update sd_feedback set delivery='sent' where id=? and delivery='queued'",(r['id'],))
-
+    return dict(admin=admin,rows=a.query(c,'select * from sd_feedback order by at desc,id desc'))
 
 def workload(c,u,start,stop):
     enabled=bool(a.get(c,'sd.work',False))
@@ -244,8 +191,7 @@ def _backup_sources():
     for name in ('history.db','keywords.sqlite3','matrix-history/data/tiktok_trial.db','team-readonly/data/tiktok_trial.db','feishu-readback/data/tiktok_trial.db'):
         path=a.DATA/name
         if path.is_file() and path.resolve().is_relative_to(a.DATA.resolve()):paths[name]=path
-    import syncdesk
-    if syncdesk.collector() and a.has_source():
+    if a.has_source():
         src=a.feed.source()/'data/tiktok_trial.db'
         if src not in paths.values():paths['collector/data/tiktok_trial.db']=src
     return paths
@@ -369,139 +315,9 @@ def recover(uid,d):
     except (KeyError,ValueError,zlib.error,zipfile.BadZipFile,OSError,sqlite3.Error):
         raise ValueError('恢复校验失败，请检查备份及完整基线并确认使用原 Windows 用户。未改动当前数据库。') from None
 
-def update(uid,d):
-    """Prepare, never execute, a user-verified release beside the active program."""
-    path=Path(str(d.get('path','')))
-    digest=str(d.get('sha','')).strip().lower()
-    if not re.fullmatch('[a-f0-9]{64}',digest):raise ValueError('请提供发行方通知中的完整 SHA-256。')
-    if not path.is_absolute() or path.anchor.startswith('\\\\') or path.suffix.lower()!='.zip' or not path.is_file():raise ValueError('请选择本机正式版 ZIP 路径。')
-    if path.stat().st_size>1024**3:raise ValueError('安装包过大。')
-    with path.open('rb') as f:
-        if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError('安装包与发行校验值不一致。')
-        f.seek(0)
-        with zipfile.ZipFile(f) as z:
-            files=[x for x in z.infolist() if not x.is_dir()]
-            if len(files)>15000 or sum(x.file_size for x in files)>2*1024**3:raise ValueError('安装包超出预期。')
-            required={'Ark/PathPony.exe','Ark/app/workbench/run.py','Ark/app/TD/runtime/python/python.exe'}
-            if not required.issubset(z.namelist()):raise ValueError('请选择桌面发行包。')
-            for x in files:
-                parts=x.filename.split('/')
-                if parts[0]!='Ark' or any(not k or k in ('.','..') or k!=k.strip(' .') or ':' in k or '\\' in k or k.lower()=='data' or re.fullmatch(r'(?i)(con|aux|prn|nul|com\d|lpt\d)(?:\..*)?',k) for k in parts):
-                    raise ValueError('安装包包含无效路径。')
-            if d.get('confirm')!=digest:return dict(files=len(files),sha=digest)
-            sid=backup(True,uid)
-            base=a.ROOT.parent.parent.parent
-            dest=base/('PathPony升级-'+digest[:14])
-            if dest.exists():raise ValueError('此版本已准备，请检查同级目录。')
-            with tempfile.TemporaryDirectory(dir=base) as folder:
-                for x in files:
-                    target=Path(folder)/x.filename
-                    target.parent.mkdir(parents=True,exist_ok=True)
-                    with z.open(x) as src,target.open('xb') as dst:shutil.copyfileobj(src,dst)
-                (Path(folder)/'Ark').rename(dest)
-            with a.connection(True) as c:audit(c,uid,'准备离线新版',digest[:14])
-            return dict(path=str(dest),backup=sid)
-
-
-def _has(c):
-    return {x[0] for x in c.execute("select name from sqlite_master where type='table'")}
-
-def sync_revision(c):
-    tables=_has(c)
-    fingerprint=[version(),_digest(a.pack(a.get(c,'registry.initialEvidence',{})).encode()),_digest(a.pack(a.get(c,'capture.skipJournal',{})).encode())]
-    if 'biz_in' in tables:fingerprint.append(c.execute('select count(*) from biz_in').fetchone()[0])
-    for table,agg in (
-        ('principal_changes','max(id)'),('biz_disabled','count(*),sum(job),max(job)'),
-        ('biz_patch','max(id)'),('sd_feedback',"count(*),max(changed),sum(status)"),
-        ('radar_samples','max(at),count(*)'),('radar_posts','max(at),count(*)')):
-        if table in tables:fingerprint+=list(c.execute(f'select {agg} from {table}').fetchone())
-    if 'biz_disabled' in tables:fingerprint.append(tuple(x[0] for x in c.execute('select job from biz_disabled order by job')))
-    try:
-        import creative
-        if hasattr(creative,'share'):fingerprint.append(_digest(a.pack(creative.share(c)).encode()))
-    except (ImportError,sqlite3.OperationalError):pass
-    return fingerprint
-
-def project_team(c,people):
-    import syncdesk as desk
-    tables=_has(c)
-    doc={'version':version()}
-    def safe_rows(sql):
-        return [[desk.guard(v) for v in row] for row in c.execute(sql) if row[0] in people]
-    if 'principal_changes' in tables:doc['principal']=safe_rows('select aid,at,old_name,new_name from principal_changes order by id')
-    if 'sd_feedback' in tables:
-        doc['notes']=[[_digest(i.encode()),s,t] for i,s,t in c.execute("select id,status,changed from sd_feedback where delivery='received' order by changed desc limit 5000")]
-    if 'biz_in' in tables:
-        doc['patchProtocol']=1
-        doc['patchAcks']=[[_digest(k.encode()),v] for k,v in c.execute('select id,state from biz_in order by rowid desc limit 10000')]
-        doc['patchEpochs']=safe_rows('''select aid,obj,edge,field,max(id) from biz_patch
-            where id>0 and field in ('followers','views') group by aid,obj,edge,field''')
-    if 'biz_disabled' in tables:
-        doc['disabled']=[row[0] for row in c.execute('select job from biz_disabled where job>0')]
-        doc['corrections']=safe_rows('''select aid,obj,edge,field,before,value,at from biz_patch p
-         where undo is null and not exists(select 1 from biz_patch b where b.undo=p.id) order by id''')
-    if 'radar_samples' in tables:
-        doc['radar']=safe_rows('select aid,object,at,views,likes,comments,shares,saves,duration,kind,job from radar_samples')
-        since=(datetime.now(a.CN)-timedelta(days=7)).isoformat()
-        doc['public']=[[p,o,t,desk.guard(body)] for p,o,t,body in c.execute('select platform,object,at,body from radar_posts where at>=? order by at desc limit 2000',(since,)) if desk.guard(body)]
-    try:
-        import creative
-        if hasattr(creative,'share'):doc['materials']=creative.share(c)
-    except (ImportError,sqlite3.OperationalError):pass
-    return doc
-
-def apply_team(c,lookup,ext):
-    if not ext:return
-    tables=_has(c)
-    a.setval(c,'sd.teamVersion',ext.get('version',''))
-    if 'sd_feedback' in tables:
-        notes={k:(s,t) for k,s,t in ext.get('notes',[]) if type(s)==int and s in range(3)}
-        for row in a.query(c,"select id from sd_feedback where delivery in ('sent','queued','synced')"):
-            ack=notes.get(_digest(row['id'].encode()))
-            if ack:c.execute("update sd_feedback set status=?,changed=?,delivery='synced' where id=?",(*ack,row['id']))
-    if 'principal_changes' in tables and 'principal' in ext:
-        local={x[0] for x in c.execute('select aid from sd_overlap')}
-        c.execute("delete from principal_changes where aid in (select aid from registrations where origin='团队同步')")
-        for aid,at,before,after in ext['principal']:
-            if aid in lookup and lookup[aid] not in local:c.execute("insert into principal_changes(aid,at,old_name,new_name) values(?,?,?,?)",(lookup[aid],at,before,after))
-    if 'biz_disabled' in tables and 'disabled' in ext:
-        c.execute("delete from biz_disabled where job<0 and reason='采集端已停用'")
-        for j in ext['disabled']:
-            if type(j)==int and j>0:c.execute("insert or ignore into biz_disabled values(?,'采集端已停用')",(-j,))
-        # Reserve a negative namespace for remote, effective revisions only.
-        c.execute('delete from biz_patch where id<0')
-        changes=ext.get('corrections',[])
-        for n,(i,obj,edge,field,before,val,at) in enumerate(changes):
-            if i in lookup:c.execute("insert into biz_patch values(?,?,?,?,?,?,?,'采集端已修订',0,?,null)",(-n-1,lookup[i],obj,edge,field,before,val,at))
-    if 'biz_out' in tables and ext.get('patchProtocol')==1:
-        a.setval(c,'team.patchEpochs',{a.pack([i,obj,edge,field]):n for i,obj,edge,field,n in ext.get('patchEpochs',[]) if i in lookup})
-        acks=dict(ext.get('patchAcks',[]))
-        messages=dict(synced='采集机已采用修订，团队快照已同步。',conflict='数据或修订已变动，请刷新后重新核对。',rejected='采集机未采用，请核对登记、权限和结算边界。')
-        for key, in c.execute("select id from biz_out where state in ('queued','sent','failed')"):
-            state=acks.get(_digest(key.encode()))
-            if state in messages:c.execute('update biz_out set state=?,message=? where id=?',(state,messages[state],key))
-    if 'radar_samples' in tables and 'radar' in ext:
-        for i,obj,at,views,likes,comments,shares,saves,duration,kind,job in ext['radar']:
-            if i not in lookup or job is not None and (type(job)!=int or job<=0):continue
-            c.execute('insert or replace into radar_samples values(?,?,?,?,?,?,?,?,?,?,?)',
-                       (lookup[i],obj,at,views,likes,comments,shares,saves,duration,kind,-job if job else None))
-        c.executemany('insert or replace into radar_posts values(?,?,?,?)',ext.get('public',[]))
-    if 'materials' in ext:
-        import creative
-        creative.receive(c,ext['materials'])
-
 def _health(c):
-    import syncdesk as desk,teamsync as net
     now=datetime.now(a.CN)
-    state=net.state()
     alarms=[]
-    host=desk.collector()
-    registered=(a.DATA/'internet.device').is_file()
-    nettime=state.get('success') if host else desk.stamp()
-    if host and not (a.DATA/'internet.host').exists():alarms.append('未启用互联网同步。')
-    if host or registered:
-        if state.get('phase') in ('failed','denied','offline','expired','refused'):alarms.append('团队同步异常，请检查网络或授权。')
-        if not nettime or now-datetime.fromisoformat(nettime)>timedelta(hours=26):alarms.append('超过 26 小时未确认团队更新，请检查采集机及登录状态。')
     latest=c.execute("select max(closed) from jobs where state in ('done','partial')").fetchone()[0]
     if a.has_source():
         try:
@@ -511,16 +327,13 @@ def _health(c):
                     point=datetime.fromisoformat(raw).astimezone(a.CN).isoformat(timespec='seconds')
                     latest=max(point,latest or '')
         except (OSError,ValueError,sqlite3.Error):alarms.append('历史采集数据读取失败，请检查可用备份。')
-    if host and (not latest or now-datetime.fromisoformat(latest)>timedelta(hours=27)):alarms.append('采集机超过 27 小时没有有效记录，请检查计划任务和采集回执。')
-    overlap=c.execute('select count(*) from sd_overlap').fetchone()[0]
-    if overlap:alarms.append(f'有 {overlap} 个本机账号与团队登记一致，公开资料随团队更新。个人登录资料和成员分配保留。')
+    if os.getenv('PONY_SCHEDULE')=='1' and latest and now-datetime.fromisoformat(latest)>timedelta(hours=27):
+        alarms.append('本机超过 27 小时没有有效采集记录，请检查计划任务和采集回执。')
     held=c.execute('select count(*) from sd_hold').fetchone()[0]
     if held:alarms.append(f'有 {held} 项负责人变动涉及新增可见账号，已暂停新增授权。请在查看权限中复核并重新保存。')
     failed=a.get(c,'sd.backupError','')
     if failed:alarms.append('上次自动备份失败，请检查磁盘空间及 Windows 用户。')
-    v=version();remote=a.get(c,'sd.teamVersion','')
-    if remote and v!=remote:alarms.append('本机程序与采集机版本不一致，请向管理员核实发行包。')
-    return dict(host=host,phase=state.get('phase',''),last=latest,sync=nettime,alarms=alarms,version=v,remote=remote)
+    return dict(last=latest,alarms=alarms,scheduled=os.getenv('PONY_SCHEDULE')=='1')
 
 def summary(u,d):
     import report
@@ -535,14 +348,6 @@ def summary(u,d):
 def dispatch(u,d):
     admin=u['role']=='owner' and u['id']==1
     op=d.get('action','system')
-    if op=='releaseTargets':
-        if not admin:raise PermissionError()
-        import teamsync
-        return teamsync.view(u).get('devices',[])
-    if op in ('releaseStatus','releaseLaunch','releasePublish','releaseRemove'):
-        if not admin:raise PermissionError()
-        import updatefeed
-        return updatefeed.dispatch(d)
     if op in ('feedback','submit','status'):
         with a.connection(op!='feedback') as c:return feedback(c,u,d)
     if op=='summary':return summary(u,d)
@@ -587,23 +392,4 @@ def dispatch(u,d):
         return True
     if op=='backup':return backup(True,u['id'])
     if op in ('verify','restore'):return recover(u['id'],d)
-    if op=='update':
-        try:return update(u['id'],d)
-        except (OSError,zipfile.BadZipFile):raise ValueError('安装包无法读取或准备目录不可用，当前程序保持不变。') from None
     raise ValueError('没有此操作。')
-
-def worker():
-    if 'ARK_MATRIX_PATH' in os.environ:return
-    retry=0
-    while True:
-        try:sync_feedback()
-        except Exception:pass  # Optional channel must not delay the existing signed feed.
-        if time.monotonic()>=retry:
-            try:
-                with a.connection() as c:last=a.get(c,'sd.backupLast','')
-                if last[:10]!=a.stamp()[:10]:backup()
-            except Exception:
-                retry=time.monotonic()+3600
-                with contextlib.suppress(Exception),a.connection(True) as c:a.setval(c,'sd.backupError',a.stamp())
-        time.sleep(120)
-

@@ -28,10 +28,7 @@ def status(c):
     db=root/'data/tiktok_trial.db'
     job=c.execute("select max(id),max(closed) from jobs where closed is not null").fetchone()
     mode='live' if root!=a.LOCAL_HISTORY and db.is_file() else 'snapshot' if db.is_file() else 'local'
-    import syncdesk
-    team=root==syncdesk.client_base()
-    return dict(mode='team' if team else mode,revision=revision()+'-'+str(job[0] or 0),until=a.today().isoformat(),
-        received=syncdesk.stamp() if team else '')
+    return dict(mode=mode,revision=revision()+'-'+str(job[0] or 0),until=a.today().isoformat())
 
 def inventory(db):
     dates=db.execute("select min(d),max(d),count(distinct d) from (select date(captured_at,'+8 hours') d from account_snapshots union select date(captured_at,'+8 hours') from post_snapshots)").fetchone()

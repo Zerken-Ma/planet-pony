@@ -298,12 +298,11 @@ def dispatch(u,d,activity):
             row=c.execute('select * from local_editions where uid=? and access=? and kind=? and day=?',key).fetchone()
             phase=row['phase'] if row else ''
             if phase=='running' and job-row['started']>360*10**9:phase='interrupted'
-            # If no comparison existed until the team feed arrived, it is safe
-            # to fill it now. Empty editions made no previous paid request.
+            # Local collection may have finished since the empty report was opened.
             new_snapshot=False
             if phase=='empty':
-                import syncdesk
-                new_snapshot=(syncdesk.stamp() or '')>json.loads(row['body']).get('created','')
+                latest=c.execute("select max(closed) from jobs where state in ('done','partial')").fetchone()[0]
+                new_snapshot=(latest or '')>json.loads(row['body']).get('created','')
             if not row or new_snapshot or op=='retry' and phase!='running':
                 if row and phase in ('ready','empty','offline'):
                     old=json.loads(row['body'])
