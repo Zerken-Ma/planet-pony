@@ -115,6 +115,7 @@ const ponyLab = (() => {
  ${input("scheduled", "计划发布（北京时间）", 16, 'type="datetime-local"')}
  ${input("publishedAt", "实际发布（北京时间）", 16, 'type="datetime-local"')}
  ${metric("followerBase", "发布时账号粉丝数")}
+ <small id="pwBase" class="wide"></small>
  ${metric("views", "播放量")}${metric("interactions", "总互动量")}
  ${field("读数周期 · 自实际发布起", `<select name="window">${options([["","未确认 / 其他"], ...Object.entries(windows)], row.window || "")}</select>`)}
  ${field("关联授权素材", `<select name="material">${options([["", "暂不关联"], ...allAssets], row.material)}</select>`)}
@@ -124,7 +125,20 @@ const ponyLab = (() => {
     document.body.append(form);
     const f = form.querySelector("form"),
       el = (k) => f.elements.namedItem(k);
-    let ref = row.reference || "";
+    let ref = row.reference || "", followerAt = row.followerAt || "";
+    function showBase() {
+      $("pwBase").textContent = followerAt
+        ? "粉丝数估计 · " + followerAt.slice(0,19).replace("T"," ") + " 北京时间采集。可手动修正。"
+        : el("followerBase").value ? "手动填写的粉丝数。" : "无发布前 24 小时内的粉丝读数可用时可留空，仍可日常复盘。";
+    }
+    showBase();
+    el("followerBase").oninput = () => { followerAt = ""; showBase(); };
+    el("publishedAt").oninput = () => {
+      if (followerAt) el("followerBase").value = "";
+      followerAt = "";
+      el("window").value = "";
+      showBase();
+    };
     const fill = (item, fields) => {
       for (const k of fields) el(k).value = item[k] ?? "";
     };
@@ -136,7 +150,12 @@ const ponyLab = (() => {
       }
       const w = state.works[Number(e.target.value)];
       fill(w, ["title", "platform", "account", "subject", "views", "status", "window", "publishedAt"]);
-      if (ref !== w.reference) fill({}, ["interactions", "followers", "followerBase"]);
+      if (ref !== w.reference) fill({}, ["interactions", "followers"]);
+      if (ref !== w.reference || followerAt || !el("followerBase").value) {
+        fill(w, ["followerBase"]);
+        followerAt = w.followerAt || "";
+      }
+      showBase();
       ref = w.reference;
       $("pwOrigin").textContent = "播放快照 · " + w.observed + (w.window ? " · " + windows[w.window] : " · 周期未确认");
     };
@@ -144,7 +163,10 @@ const ponyLab = (() => {
       if (!e.target.value) return;
       const a = userAccounts[Number(e.target.value)];
       fill({ ...a, account: a.handle }, ["platform", "account", "subject"]);
-      if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt", "followerBase"]);
+      if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt"]);
+      el("followerBase").value = "";
+      followerAt = "";
+      showBase();
       $("pwWork").value = "";
       ref = "";
       $("pwOrigin").textContent = "已选账号，手动填写作品指标。";
@@ -152,7 +174,10 @@ const ponyLab = (() => {
     for (const k of ["platform", "account"])
       el(k).oninput = () => {
         $("pwWork").value = "";
-        if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt", "followerBase"]);
+        if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt"]);
+        el("followerBase").value = "";
+        followerAt = "";
+        showBase();
         ref = "";
         $("pwOrigin").textContent = "账号变更，已取消作品快照关联。";
       };
@@ -172,7 +197,7 @@ const ponyLab = (() => {
       if (b.disabled) return;
       b.disabled = true;
       try {
-        const item = { ...Object.fromEntries(new FormData(f)), reference: ref };
+        const item = { ...Object.fromEntries(new FormData(f)), reference: ref, followerAt };
         if (W.page === "lab" && (!item.experiment.trim() || !item.variant))
           throw Error("请填写实验名称并选择 A 或 B 组。");
         await call("save", { item, id: row.id || "", revision: row.revision });
@@ -191,7 +216,7 @@ const ponyLab = (() => {
   function list(rows, isLab) {
     if (!rows.length)
       return `<div class="ponyEmpty">${isLab ? "没有匹配的样本，试试调整筛选条件。" : "选择已通过审片的成片，或关联素材库中的视频，填写目标账号与文案。"}</div>`;
-    return `<div class="ponyTable"><table><thead><tr><th>${isLab ? "分组" : "状态"}</th><th>作品与题材</th><th>平台与账号</th><th>${isLab ? "播放 / 互动率" : "计划发布"}</th><th>操作</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(isLab ? r.variant + " · " + r.status : r.status)}</b></td><td>${esc(r.title)}<small>${esc([r.subject, !isLab && r.variant ? r.variant + " 组" : "", r.angle].filter(Boolean).join(" · "))}</small></td><td>${esc(names[r.platform])} · ${esc(r.account || "未指定")}<small>${esc(r.region)}</small>${isLab && r.status === "已发布" ? `<small>${esc(r.publishedAt?.replace("T", " ") || "缺实际发布时间")} · ${r.followerBase == null ? "缺发布时粉丝数" : num(r.followerBase) + " 粉丝"}</small>` : ""}</td><td>${isLab ? num(r.views) + " / " + percent(r.views && r.interactions != null ? r.interactions / r.views : null) + "<small>" + (windows[r.window] || "周期未确认") + "</small>" : esc(r.scheduled.replace("T", " ") || "未排期")}</td><td><div class="ponyActions">${button("edit", "编辑", r.id, "minor")}${!isLab && r.caption ? button("copy", "复制文案", r.id, "minor") : ""}${!isLab && r.material ? button("preview", "取片", r.id, "minor") + (state.shared ? button("share", "共享", r.id, "minor") : "") : ""}${button("remove", "删除", r.id, "minor")}</div></td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="ponyTable"><table><thead><tr><th>${isLab ? "分组" : "状态"}</th><th>作品与题材</th><th>平台与账号</th><th>${isLab ? "播放 / 互动率" : "计划发布"}</th><th>操作</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(isLab ? r.variant + " · " + r.status : r.status)}</b></td><td>${esc(r.title)}<small>${esc([r.subject, !isLab && r.variant ? r.variant + " 组" : "", r.angle].filter(Boolean).join(" · "))}</small></td><td>${esc(names[r.platform])} · ${esc(r.account || "未指定")}<small>${esc(r.region)}</small>${isLab && r.status === "已发布" ? `<small>${esc(r.publishedAt?.replace("T", " ") || "缺实际发布时间")} · ${r.followerBase == null ? "粉丝数未填" : num(r.followerBase) + " 粉丝" + (r.followerAt ? "（估计）" : "")}</small>` : ""}</td><td>${isLab ? num(r.views) + " / " + percent(r.views && r.interactions != null ? r.interactions / r.views : null) + "<small>" + (windows[r.window] || "周期未确认") + "</small>" : esc(r.scheduled.replace("T", " ") || "未排期")}</td><td><div class="ponyActions">${button("edit", "编辑", r.id, "minor")}${!isLab && r.caption ? button("copy", "复制文案", r.id, "minor") : ""}${!isLab && r.material ? button("preview", "取片", r.id, "minor") + (state.shared ? button("share", "共享", r.id, "minor") : "") : ""}${button("remove", "删除", r.id, "minor")}</div></td></tr>`).join("")}</tbody></table></div>`;
   }
   function picker(name, label, rows) {
     const values = unique(rows, name);
@@ -204,20 +229,25 @@ const ponyLab = (() => {
     return `<section class="ponyStat"><div class="pbar"><h2>${g} 组${label ? " · " + esc(label.slice(0, 30)) : ""}</h2><span>${r.n} 条有效播放样本</span></div><div class="ponyNumbers">${details("互动率", percent(r.rate))}${details("平均播放", num(r.mean))}${details("播放中位数", num(r.median))}${details("播放变异系数", percent(r.cv))}</div><small>有完整互动数据 · ${r.paired} 条</small></section>`;
   };
   function reviewCard(review) {
-    const e = review.evidence;
+    const e = review.evidence, daily = !filter.mode || filter.mode === "daily";
+    const excluded = review.excluded || [];
+    const probability = p => p < 0.001 ? "&lt; 0.001" : "= " + p.toFixed(4);
     return `<section class="ponyReview" aria-label="复盘建议">
-      <div class="pbar"><span>小马复盘 · ${e ? e.pairs + " 对历史作品" : "样本检查"}</span>
+      <div class="pbar"><span>小马复盘 · ${daily ? "日常复盘 · 仅描述样本" : review.pairs == null ? "配对检查" : review.pairs + " 对历史作品"}</span>
       ${button("brief", "让小马写 A/B 脚本", "", "btn light")}</div>
       <h2>${esc(review.title)}</h2><p>${esc(review.action)}</p>
-      ${e ? `<small>每对播放差（B − A）中位数 ${num(e.median)} 次 · 95% 置信区间 [${num(e.low)}, ${num(e.high)}] 次</small>
-      <small>双侧符号检验 p ${e.p < 0.001 ? "&lt; 0.001" : "= " + e.p.toFixed(4)} · ${e.nonzero} 对非平局 · 实用门槛 ${e.threshold.toLocaleString("zh-CN")} 次</small>` : ""}
-      <details class="ponyMethod"><summary>如何配对和判断差异</summary>
-      <small>先统一平台、账号、题材、地区和读数周期。每组使用一种开场。按北京时间，在同一自然周、工作日或周末、同一 4 小时时段（从零点起）内，按发布时粉丝数、实际发布时间排序配对。粉丝数差距不得超过较小值的 10%。</small>
-      <small>全部样本匹配且至少 8 对时，计算配对差中位数的非参数置信区间。区间整体超过正或负实用门槛（10 次和 A 组播放中位数的 10% 取大），且双侧检验 p &lt; 0.05 时，才提出方向性复测假设。</small>
-      <small>区间与检验假设各对独立。平台分发、热点、账号增长阶段和反复筛选都可能影响结果，历史对比无法证明因果。</small></details>
+      ${excluded.length ? `<details class="ponyMethod"><summary>${filter.mode === "matched" ? "仅分析已配对作品 · " : ""}${excluded.length} 条未匹配，查看原因</summary>
+        ${excluded.map(w => `<small>${esc(w.variant)} · ${esc(w.title)} · ${esc(w.reason)}</small>`).join("")}</details>` : ""}
+      ${e ? `<small>配对播放差（B − A）中位数 ${num(e.median)} 次 · ${e.low == null ? "校正后样本不足以给出有限区间" : "95% 同时置信区间 [" + num(e.low) + ", " + num(e.high) + "] 次"}</small>
+      <small>双侧符号检验 p ${probability(e.p)} · Bonferroni 校正（${e.family} 组）p ${probability(e.adjustedP)} · ${e.nonzero} 对非平局 · 门槛 ${num(e.threshold)} 次</small>
+      ${e.estimates ? `<small>${e.estimates} 条使用发布前粉丝估计，账号增长较快时请复核。</small>` : ""}` : ""}
+      ${daily ? "" : `<details class="ponyMethod"><summary>如何配对和判断差异</summary>
+      <small>统一平台、账号、题材、地区及周期，每组一种开场。北京时间同周、同属工作日或周末、同一 4 小时时段内（从零点起），按粉丝规模及发布时间排序配对。粉丝数相差不超过较小值的 10%。</small>
+      <small>至少 8 对。按当前平台与地区组合数做 Bonferroni 校正，校正后 p &lt; 0.05 且区间整体超出正负门槛（10 次和已配对 A 组播放中位数的 10% 取大），才建议复测方向。区间和检验假设各对独立。</small>
+      <small>仅看已配对时，结论限于该子集。反复筛选、平台分发及热点变化可能带来偏差，历史对比无法证明因果。</small></details>`}
       ${review.works.length ? `<div class="ponyExamples">${review.works.map(w =>
         `<div><b>${w.variant} · ${esc(w.title)}</b><span>${num(w.views)} 播放</span></div>`).join("")}</div>
-        <small>各选一条接近本组中位数的作品，仅供参考。</small>` : ""}
+        <small>每组展示一条接近中位数的作品，仅供参考。</small>` : ""}
     </section>`;
   }
   async function lab() {
@@ -237,6 +267,7 @@ const ponyLab = (() => {
       experiments.map((k) => [k, k]),
       filter.experiment,
     )}</select></label>${picker("platform", "平台", scoped)}${picker("account", "账号", scoped)}${picker("region", "地区", scoped)}${picker("subject", "题材", scoped)}
+    <label>复盘方式<select data-filter="mode">${options([["daily","日常复盘"],["paired","全部配对"],["matched","仅看已配对"]], filter.mode || "daily")}</select></label>
     <label>读数周期<select data-filter="window">${options([["","全部"], ...Object.entries(windows)], filter.window)}</select></label></section><div id="ponyStats">正在核对样本…</div>`;
     const rows = scoped.filter((r) =>
       fields.every((k) => !filter[k] || r[k] === filter[k]),
@@ -246,8 +277,8 @@ const ponyLab = (() => {
     if (!node.isConnected) return;
     const a = r.overall;
     node.innerHTML = reviewCard(a.review) + `<div class="ponyPair">${renderStats("A", a.A, rows)}${renderStats("B", a.B, rows)}</div>
- <section class="ponyCard"><div class="pbar"><h2>样本解读</h2></div><p>${esc(a.review.evidence ? a.notes.join("") : "当前仅展示各组样本统计。至少 8 对同条件作品后评估差异。")}</p>
- ${r.breakdown.length > 1 ? `<div class="ponyBreak">${r.breakdown.map((b) => `<p><b>${esc(names[b.platform])} · ${esc(b.region || "未标地区")}</b>　A ${percent(b.A.rate)} / B ${percent(b.B.rate)}　${esc(b.review.title)}</p>`).join("")}</div>` : ""}
+ <section class="ponyCard"><div class="pbar"><h2>样本解读</h2></div><p>${esc("下方明细与两组统计保留全部筛选样本，含未配对记录。历史数据仅供参考。")}</p>
+ ${r.breakdown.length > 1 ? `<div class="ponyBreak">${r.breakdown.map((b) => `<p><b>${esc(names[b.platform])} · ${esc(b.region || "未标地区")}</b>　A ${percent(b.A.rate)} / B ${percent(b.B.rate)}　${esc(b.review.title)}${b.review.evidence ? " · " + b.review.pairs + " 对 · 校正 p " + b.review.evidence.adjustedP.toPrecision(3) : ""}</p>`).join("")}</div>` : ""}
  <small>仅统计已发布且有播放读数的作品。互动率按播放大于零且有互动读数的总互动量 ÷ 对应总播放量计算。变异系数为播放量样本标准差 ÷ 均值。两组各自的中位数之差可能与逐对相减后的中位数不同。</small></section>
  <section class="ponyCard"><h2>样本明细 · ${rows.length}</h2>${list(rows, true)}</section>`;
   }
@@ -297,7 +328,7 @@ const ponyLab = (() => {
       panelTitle(
         testing ? "A/B 实验室" : "发布协作",
         testing
-          ? "历史作品对比 · 按发布时段与账号规模配对，不自动分流。"
+          ? "有播放量就能日常复盘。需要验证开场差异时，再按时段和粉丝规模配对。"
           : "成片归档、共享取片与发布准备。核对后请手动发布。",
         button("refresh", "刷新") + (testing ? button("plan", "设计 A/B 脚本") : "") +
           button(

@@ -118,6 +118,43 @@ class Experiments(unittest.TestCase):
             with self.subTest(obj=obj), self.assertRaises(ValueError):
                 sample(**obj)
 
+    def test_daily_describes_even_small_samples(self):
+        report = lab.compare([sample(), sample("B", 123)], mode="daily")["review"]
+        self.assertIn("A 10", report["title"])
+        self.assertIn("B 123", report["title"])
+        self.assertIn("周期", report["action"])
+        self.assertEqual(len(report["works"]), 2)
+        self.assertFalse(report["pick"])
+        self.assertNotIn("evidence", report)
+
+    def test_only_pairs_retains_excluded_rows_and_ignores_their_outcomes(self):
+        batch = self.matched([25] * 8)
+        extra = dict(batch[0], title="smaller", publishedAt="2026-04-01T09:45",
+                     followerBase=300, views=900000)
+        missing = dict(batch[1], publishedAt="", title="missing")
+        rows = [extra, missing] + batch
+        self.assertFalse(lab.compare(rows)["review"]["pick"])
+        report = lab.compare(rows, "matched")
+        self.assertEqual(report["A"]["n"], 9)
+        review = report["review"]
+        self.assertEqual(review["pick"], "B")
+        self.assertEqual(review["pairs"], 8)
+        self.assertEqual({w["title"] for w in review["excluded"]}, {"smaller", "missing"})
+        self.assertEqual(review["evidence"], lab.compare(batch)["review"]["evidence"])
+        self.assertEqual(review, lab.compare(rows[::-1], "matched")["review"])
+        rows[0]["views"] = None
+        self.assertEqual(lab.compare(rows, "matched")["review"]["pick"], "B")
+        batch[0]["views"] = None
+        self.assertFalse(lab.compare(rows, "matched")["review"]["pick"])
+
+    def test_simultaneous_intervals_and_corrected_p(self):
+        rows = self.matched([30] * 8)
+        report = lab.compare(rows, "paired", 7)["review"]
+        self.assertEqual(report["evidence"]["adjustedP"], 14 / 256)
+        self.assertIsNone(report["evidence"]["low"])
+        self.assertFalse(report["pick"])
+        self.assertEqual(lab.compare(rows, "paired", 6)["review"]["pick"], "B")
+
     def test_shot_boundary(self):
         self.assertTrue(editor.clean_shots([dict(a=8, b=8.05)], 9))
         with self.assertRaises(ValueError):
@@ -147,6 +184,40 @@ class Workspace(unittest.TestCase):
         with patch.object(lab.db, "roster", return_value=visible):
             records = lab.works(self.c, {})
         self.assertEqual([(r["title"], r["views"]) for r in records], [("new", 9)])
+
+    def test_prior_snapshot_scoped_and_persisted(self):
+        self.c.executescript("""
+        CREATE TABLE measurements(aid, object, title, count, at, published, job, flag);
+        INSERT INTO measurements VALUES
+            (1, 'v','Work',100,'2026-04-02T04:00Z','2026-04-01T12:00+08:00',7,'ok'),
+            (1, 'w','Old', 99,'2026-04-03T12:00Z','2026-04-02T12:30Z',8,'ok'),
+            (1, '', '',500,'2026-03-31T04:10Z',NULL,1,'ok'),
+            (1, '', '',503,'2026-04-01T03:59Z',NULL,2,'ok'),
+            (1, '', '',0,'2026-04-01T03:59:30Z',NULL,3,'rejected_zero'),
+            (2, '', '',600,'2026-04-01T04:00Z',NULL,4,'ok'),
+            (1, '', '',701,'2026-04-01T04:00:01Z',NULL,5,'ok'),
+            (1, '', '',790,'2026-04-01T12:00',NULL,6,'ok');
+        """)
+        visible = [dict(id=1, handle="demo", platform="x")]
+        with patch.object(lab.db, "roster", return_value=visible):
+            old, work = lab.works(self.c, {})
+        self.assertNotIn("followerBase", old)
+        self.assertEqual(work["followerBase"], 503)
+        self.assertEqual(work["followerAt"], "2026-04-01T11:59:00+08:00")
+        self.call("save", item=work)
+        self.assertEqual(lab.rows(self.c, 1)[0]["followerAt"], work["followerAt"])
+        with self.assertRaises(ValueError):
+            lab.clean(dict(work, followerAt="2026-04-01T04:01Z"))
+
+    def test_mode_and_family_passed_to_segments(self):
+        for row in Experiments().matched([30] * 8):
+            self.call("save", item=row)
+        self.assertNotIn("evidence", self.call("compare", experiment="hook")["overall"]["review"])
+        self.call("save", item=sample(region="US"))
+        report = self.call("compare", experiment="hook", mode="matched")
+        self.assertEqual(report["breakdown"][0]["review"]["evidence"]["family"], 2)
+        with self.assertRaises(ValueError):
+            self.call("compare", experiment="hook", mode="wrong")
 
     def test_concurrent_edit_and_duplicate(self):
         row = sample(reference="1/v")
