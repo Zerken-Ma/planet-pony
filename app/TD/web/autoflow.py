@@ -114,8 +114,8 @@ class AutoFlowQueue:
         current=_load_settings()
         if video_only and not local_paths:
             raise AutoFlowError("仅本机优化需要导入本地文件。",400)
-        if not video_only and not current["providers"]["deepseek"]["key"]:
-            raise AutoFlowError("请先验证个人 OneAPI 设置。",409)
+        if not video_only and not current["providers"]["gemini"].get("connected"):
+            raise AutoFlowError("请先在偏好设置中启用视觉模型。",409)
         profile = load_profile()
         dest = Path(str(output_dir or "")).expanduser() if output_dir else self._default_output
         if not dest.is_absolute():
@@ -142,7 +142,7 @@ class AutoFlowQueue:
             if not video_only:
                 for flow in flows:
                     flow.models={"vision":current["providers"]["gemini"]["model"], "writer":current["providers"]["deepseek"]["model"],
-                                 "translation":_load_settings("translation")["providers"]["deepseek"]["model"],"effort":"highest"}
+                                 "translation":_load_settings("translation")["providers"]["deepseek"]["model"],"effort":"auto"}
             if local_paths:
                 for flow, path in zip(flows, local_paths):
                     flow.path, flow.local, flow.video_only = path, True, video_only

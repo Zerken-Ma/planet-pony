@@ -1,4 +1,4 @@
-"""TD 按登录成员读取已验证的 OneAPI 设置。视频理解、写作、翻译按各自选型运行。"""
+"""TD 按登录成员读取已验证的个人设置。视频理解、写作、翻译按各自选型运行。"""
 from __future__ import annotations
 
 import base64
@@ -30,7 +30,7 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 CACHE_DIR = DATA_DIR / "copy"
 _MODES = {"video": 300, "frames": 120}
 _LANGS = ("en", "zh")
-_MISSING = "请先在偏好设置中验证自己的 OneAPI Key 和模型"
+_MISSING = "请先在偏好设置中验证个人模型。图片与视频理解需另选视觉模型"
 _BAD_FORMAT = "模型返回格式不符"
 _FRAME_NOTE = "网关不支持视频，已用抽帧"
 _MAX_REPLY = 4 * 1024 * 1024
@@ -161,7 +161,7 @@ def public_settings() -> dict:
     settings = _load_settings()
     providers = {pid: {"name": item["name"], "kind": item["kind"],
                        "base_url": item["base_url"], "model": item["model"],
-                       "has_key": bool(item["key"])}
+                       "has_key": bool(item.get("connected", item["key"]))}
                  for pid, item in settings["providers"].items()}
     return {"ok": True, **settings, "providers": providers}
 
@@ -189,7 +189,7 @@ def _provider(settings: dict, pid: object) -> dict:
 
 
 def _require_provider(item: dict, *, test: bool = False) -> None:
-    if not (item["key"] and item["base_url"] and item["model"]):
+    if not (item.get("connected", item["key"]) and item["base_url"] and item["model"]):
         raise CopyError("模型调用失败：" + _MISSING, 502) if test else CopyError(_MISSING, 409)
     _base_url(item["base_url"])
 
@@ -253,10 +253,17 @@ def _gateway_request(protocol: str, item: dict, prompt: str,
                      media: list[tuple[str, bytes]], timeout: int) -> dict:
     base = item["base_url"]
     model = item["model"]
-    headers = {"Authorization": "Bearer " + item["key"]}
+    headers = {"Authorization": "Bearer " + item["key"]} if item["key"] else {}
     video = bool(media and media[0][0].startswith("video/"))
     encoded = [(mime, base64.b64encode(raw).decode("ascii")) for mime, raw in media]
-    if protocol == "native":
+    if protocol == "responses":
+        if video:
+            raise CopyError("Responses 接口请使用图片关键帧。", 400)
+        url = base + "/responses"
+        parts = [{"type": "input_text", "text": prompt}]
+        parts.extend({"type": "input_image", "image_url": f"data:{mime};base64,{data}"} for mime, data in encoded)
+        body = {"model": model, "store": False, "input": [{"role": "user", "content": parts}]}
+    elif protocol == "native":
         suffix = "/models/" + quote(model.removeprefix("models/"), safe="") + ":generateContent"
         url = base if base.endswith(":generateContent") else base + suffix
         headers["x-goog-api-key"] = item["key"]
@@ -274,7 +281,7 @@ def _gateway_request(protocol: str, item: dict, prompt: str,
                 content.append({"type": field, field: {"url": f"data:{mime};base64,{data}"}})
         body = {"model": model, "messages": [{"role": "user", "content": content}],
                 "response_format": {"type": "json_object"}}
-        if model.casefold()=='ernie-5.5-flash-preview':
+        if item.get("protocol") == "chat" or model.casefold()=='ernie-5.5-flash-preview':
             body.pop('response_format',None)
         if item.get("effort"):
             if item["effort"]!='auto':body["reasoning_effort"]=item["effort"]
@@ -288,7 +295,10 @@ def _gateway_request(protocol: str, item: dict, prompt: str,
 
 def _extract_text(reply: dict, protocol: str) -> str:
     try:
-        if protocol == "native":
+        if protocol == "responses":
+            text = "".join(part["text"] for msg in reply["output"] if msg.get("type") == "message"
+                           for part in msg.get("content", []) if part.get("type") == "output_text")
+        elif protocol == "native":
             parts = reply["candidates"][0]["content"]["parts"]
             text = "".join(part["text"] for part in parts
                            if isinstance(part, dict) and isinstance(part.get("text"), str)
@@ -298,9 +308,13 @@ def _extract_text(reply: dict, protocol: str) -> str:
             if isinstance(text, list):
                 text = "".join(part["text"] for part in text
                                if isinstance(part, dict) and isinstance(part.get("text"), str))
-        if isinstance(text, str) and text.strip():
-            return text
-    except (KeyError, TypeError, IndexError):
+        if isinstance(text, str):
+            text = text.strip()
+            if text.startswith("<think>"):
+                text = text.partition("</think>")[2].strip()
+            if text:
+                return text
+    except (KeyError, TypeError, IndexError, AttributeError):
         pass
     raise CopyError(_BAD_FORMAT, 502)
 
@@ -322,7 +336,9 @@ def _call_model(pid: str, item: dict, prompt: str,
                 media: list[tuple[str, bytes]], timeout: int) -> str:
     base = item["base_url"]
     key = (pid, base, item["model"])
-    if item.get("effort") or pid == "deepseek" or base.endswith("/chat/completions"):
+    if item.get("protocol") == "responses":
+        options = ("responses",)
+    elif item.get("effort") or pid == "deepseek" or base.endswith("/chat/completions"):
         options = ("openai",)
     elif base.endswith(":generateContent"):
         options = ("native",)
@@ -339,8 +355,8 @@ def _call_model(pid: str, item: dict, prompt: str,
             raise
         text = _extract_text(reply, protocol)
         _PROTOCOLS[key] = protocol
-        usage = reply.get("usage" if protocol == "openai" else "usageMetadata")
-        field = "total_tokens" if protocol == "openai" else "totalTokenCount"
+        usage = reply.get("usageMetadata" if protocol == "native" else "usage")
+        field = "totalTokenCount" if protocol == "native" else "total_tokens"
         count = usage.get(field) if isinstance(usage, dict) else None
         tokens = str(count) if type(count) is int and 0 <= count < 10**12 else "unknown"
         print(f"copy {pid}/{protocol} elapsed_s={time.monotonic() - started:.3f} tokens={tokens}",

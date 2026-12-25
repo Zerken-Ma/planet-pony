@@ -122,6 +122,9 @@ body:before{content:'';position:fixed;pointer-events:none;inset:0;background:lin
 #myAI select{padding-right:22px}
 #myAI .modelArea{border:1px solid #d5e7e9;border-radius:16px;background:#ffffffd1;padding:12px 15px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 #myAI .aiGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:12px 0 5px}
+#myAI .serviceGrid{margin:0}
+#myAI .whoAi>div{overflow-wrap:anywhere}
+@media(max-width:520px){#myAI .aiGrid{grid-template-columns:minmax(0,1fr)}#myAI .aiGet,#myAI .whoAi{flex-wrap:wrap}#myAI .aiGet label{flex-basis:150px}}
 #myAI summary{font-weight:600;cursor:pointer}
 #myAI summary small{margin-left:8px}
 #myAI #overrideAI{border-top:1px solid #e5eeef;padding-top:9px}

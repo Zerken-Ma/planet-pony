@@ -22,7 +22,7 @@ const tasks=()=>[...ui.live,...ui.past.filter(p=>!ui.live.some(f=>f.id===p.id))]
 const active=()=>tasks().find(x=>x.id===ui.focus);
 const nameOf=f=>(f.path||f.out||'').split(/[\\/]/).pop().replace(/^\d{8}-\d{6}-[\da-f]{8}-/i,'')||f.error?.match(/第 \d+ 行/)?.[0]||'链接任务 '+f.id.slice(-5);
 const labelOf=f=>({done:f.translation?.state==='failed'?'译文待重试':'处理完成',failed:f.out?'成品可用，文案失败':'处理失败',cancelled:'已取消',running:f.message,pending:'排队中'})[f.status]||'等待处理';
-const promptSetup=()=>!ui.config?.providers?.gemini?.has_key||!ui.config?.providers?.[ui.config?.writer_provider]?.has_key;
+const promptSetup=()=>!ui.config?.providers?.[ui.config?.writer_provider]?.has_key;
 function flash(s){
  if($('panel').open){$('problem').textContent=s;return}
  $('toast').textContent=s;$('toast').hidden=false;clearTimeout(ui.messageTimer);
@@ -46,11 +46,11 @@ function prepare(source='file',files=null){
  const links=source==='links';
  popup('new','一键全流程',`<div class="sourceTabs">${btn('file','本地视频','btn '+(!links?'primary':'light'))}${btn('links','授权链接','btn '+(links?'primary':'light'))}</div>
  ${links?'<label>多平台授权分享链接<textarea id="links" placeholder="每行一条授权链接，最多 20 条"></textarea></label>':`<label>导入本地视频<input id="files" type="file" accept=".mp4,.mov,.m4v,.mkv,.avi,.webm" multiple></label><div id="chosen" class="mini"></div>`}
- <div class="sub">仅处理有权使用的素材。选择「一键全流程」时，${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务 用于理解和文案。自动配粤语译文，支持随时换语言。</div>
+ <div class="sub">仅处理有权使用的素材。选择「一键全流程」时，${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务用于理解和文案。自动配粤语译文，支持随时换语言。</div>
  <div id="prereq"></div><div class="bar"><a href="./index.html">分步处理</a><div class="fill"></div>${links?'':btn('localOnly','仅本机优化','btn light')}${btn('start',I('magic')+'开始一键全流程','btn primary')}</div>`);
  if(links)$('links').value=ui.links||'';
  else chosen();
- const missing=promptSetup()?'一键全流程需配置个人模型服务。':links&&!ui.download?.has_key?'使用链接前请先设置 TikHub 密钥。':'';
+ const missing=!ui.config?.providers?.gemini?.has_key?'一键全流程需在偏好设置中选配视觉模型。':links&&!ui.download?.has_key?'使用链接前请先设置 TikHub 密钥。':'';
  if(missing){$('prereq').innerHTML=`<span class="warn">${missing} ${btn('setupThen','去设置','minor')}</span>`;$('panel').querySelector('[data-go=start]').disabled=true}
 }
 function chosen(){
@@ -333,7 +333,7 @@ $('messages').addEventListener('click',async e=>{
 
 
 function teach(i){
- const tips=[['选择素材','点「一键全流程」，选本地视频，或贴入授权作品链接，可混合十个平台。每行一条，单次最多 20 条。'],['确认并开始','先在偏好设置填入个人模型服务 密钥，使用链接时还需要 TikHub。点击「开始一键全流程」，可在历史任务里看进度或取消。'],['看文案、存成品','英文下方默认是粤语。用右上角切换语言，点「换一条」看下一条。「重新生成」会再次调用模型。检查预览后下载成品。']];
+ const tips=[['选择素材','点「一键全流程」，选本地视频，或贴入授权作品链接，可混合十个平台。每行一条，单次最多 20 条。'],['确认并开始','先在偏好设置启用视觉模型，使用链接时还需要 TikHub。点击「开始一键全流程」，可在历史任务里看进度或取消。'],['看文案、存成品','英文下方默认是粤语。用右上角切换语言，点「换一条」看下一条。「重新生成」会再次调用模型。检查预览后下载成品。']];
  const tip=tips[i];popup('help',`小马带你操作　${i+1} / 3`,`<div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>${tip[0]}</b><p>${tip[1]}</p></div></div><div class="bar">${i?btn('help:'+(i-1),'上一步'):''}<div class="fill"></div>${i<2?btn('help:'+(i+1),'下一步','btn primary'):btn('create','选择素材','btn primary')}</div>`);
 }
 async function action(v){
@@ -363,10 +363,8 @@ async function action(v){
  case 'history':history();break;
  case 'open':if(tdSection()!=='quick')await routeTD('quick');ui.focus=arg;closePanel();render(true);break;
  case 'connectAI':await configureModels('connect');break;
- case 'refreshAI':await configureModels('refresh');break;
  case 'removeAI':await configureModels('clear');break;
- case 'useDefault':resetChoices(false);break;
- case 'resetAI':resetChoices(true);break;
+ case 'useDefault':resetChoices();break;
  case 'checkSaved':await verifyChannels();break;case 'save':await saveSettings();break;
  case 'localOnly':await submit(true);break;case 'start':await submit();break;
  case 'cancel':if(f&&!terminal(f)){await send('/api/autoflow/cancel',{id:f.id});await refresh()}break;
@@ -375,7 +373,7 @@ async function action(v){
  case 'send':case 'repeat':await ask(k==='repeat');break;
  case 'resetChat':ponyNext();break;
  case 'manual':await routeTD('src');break;
- case 'regenerate':if(promptSetup()){ui.back=false;setup();break}if(f?.video_only&&!confirm('将把该视频或关键帧发送至个人模型服务，用于理解和生成文案。继续吗？'))break;await another(f,s,true);break;
+ case 'regenerate':if(!ui.config?.providers?.gemini?.has_key){ui.back=false;setup();break}if(f?.video_only&&!confirm('将把该视频或关键帧发送至个人模型服务，用于理解和生成文案。继续吗？'))break;await another(f,s,true);break;
  case 'another':if(promptSetup()&&s.at+1>=s.rows.length){ui.back=false;setup();break}await another(f,s);break;
  case 'previous':if(s.at>0){s.at--;paint()}break;
  case 'retryTranslation':if(promptSetup()){ui.back=false;setup();break}row.translations.delete(lang);paint();break;
@@ -1720,7 +1718,7 @@ function ledgerDetail(i){
 const aiUses=[['assistant','小马助手'],['vision','视频理解'],['writer','英文文案'],['translation','译文与原文翻译']];
 function adoptAI(a){
  ui.ai=a;W.me.configured=a.configured;
- const provider=m=>({has_key:a.configured,model:m});
+ const provider=m=>({has_key:a.configured&&!!m,model:m});
  ui.config={providers:{gemini:provider(a.effective.vision),deepseek:provider(a.effective.writer)},writer_provider:'deepseek'};
 }
 async function readSettings(){
@@ -1740,38 +1738,39 @@ async function openDownloadSettings(){
  $('downloadKey').focus();
  details.scrollIntoView({block:'center'});
 }
-function showSettings(message,advanced=false){
- const a=ui.ai,chosen=a.choices;
- const typed=a.models.map(r=>r.id);
- const ctrl=(id,title)=>{
-  const value=chosen[id]||'';
-  return `<label>${title}<select id="ai-${id}" data-use="${id}" aria-label="${esc(title||'全部 AI 功能')}" ${a.models.length?'':'disabled'}>${id==='default'?'':'<option value="">跟随上方选择</option>'}${value&&!typed.includes(value)?`<option selected disabled value="${esc(value)}">${esc(value)}${a.hasKey?' · 未列出':''}</option>`:''}${options(a.models.map(m=>[m.id,m.id+(m.input==='video'?' · 视频':m.input==='image'?' · 图片':m.input==='both'?' · 图片与视频':'')]),value)}</select></label>`;
- };
- const custom=aiUses.filter(([id])=>!!chosen[id]).length;
- if(!message&&a.hasKey&&!a.configured&&typed.length&&!typed.includes(chosen.default))message='已保存 Key。请从下方列表选择模型并保存。';
- popup('config','个人偏好设置',`<section id="myAI">
- <div class="whoAi"><div><b>${esc(W.me.user.name)}</b>　<span class="aFlag ${a.configured?'active':''}">${a.configured?'AI 已启用':a.hasKey?'模型待验证':'AI 未配置'}</span></div> <button type="button" id="arkDesktopLink" class="btn light">创建桌面快捷方式</button></div>
+function showSettings(message){
+ const a=ui.ai;
+ const current=a.active || (a.suggestedBase?'custom':'');
+ const modelField=(key,title,hint)=>`<label>${title}<input id="ai-${key}" list="ponyModels" data-use="${key}" maxlength="180" autocomplete="off" spellcheck="false" placeholder="${hint}"></label>`;
+ popup('config','模型与个人设置',`<section id="myAI">
+ <div class="whoAi"><div><b>${esc(W.me.user.name)}</b>　<span class="aFlag ${a.configured?'active':''}">${a.configured?'当前 · '+esc(a.effective.assistant):'未连接模型'}</span></div>${boss()?'<button type="button" id="arkDesktopLink" class="minor">创建桌面快捷方式</button>':''}</div>
  ${W.me.user.id===1&&boss()?'<section id="netJoin" aria-live="polite"></section>':''}
- <p class="aiNote">一个 Key 共用小马、每日分析和 视频工具。保存后始终允许调用个人模型，按实际用量计费。密钥仅加密保存在这台电脑。</p>
- <div class="aiGet"><label>个人模型服务 Key<input id="userKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="4096" placeholder="${a.hasKey?'已保存，留空保持原密钥':'粘贴个人密钥'}"></label>
- ${btn('connectAI',a.hasKey?'获取并验证':'保存并获取模型','btn primary')}</div>
- <div class="aiNote">验证会用所选模型的最高档发送合成色块图，必要时使用测试短片，可能消耗少量额度。不会发送业务数据。</div>
  ${a.legacy?`<div class="aiNotice">${esc(a.legacy)}</div>`:''}
- <div id="checkResult" role="status" aria-live="polite" class="aiNotice" ${message?'':'hidden'}>${esc(message)}</div>
  <section class="modelArea">
- <div class="whoAi"><b>全部 AI 功能</b><div class="aiGet"><small>${a.updated?`列表 ${a.models.length} 个${a.excluded?' · 已过滤 '+a.excluded+' 个':''}`:'默认设置'}</small>${a.hasKey?btn('refreshAI','刷新列表','minor'):''}</div></div>
- ${ctrl('default','')}
- <div class="whoAi proofLine"><div class="aiNote" id="proofAI"></div>${a.hasKey?btn('resetAI','恢复默认','minor'):''}</div>
- <details id="overrideAI" ${custom||advanced?'open':''}><summary>按功能单独选择 <small>${custom?custom+' 项自定义':'全部跟随'}</small></summary>
- <div class="aiGrid">${aiUses.map(t=>ctrl(...t)).join('')}</div>${btn('useDefault','清除单独选择','minor')}</details>
+ <div class="aiGrid serviceGrid"><label>模型服务<select id="aiService">${options([['','请选择服务商'],...a.services.map(s=>[s.id,s.label+(a.profiles[s.id]?' · 已保存':'')])],current)}</select></label>
+ <label>接口协议<select id="aiProtocol"><option value="chat">Chat Completions</option><option value="responses">Responses</option></select></label></div>
+ <label>接口地址 · Base URL<input id="aiBase" maxlength="512" autocomplete="off" placeholder="https://example.com/v1" spellcheck="false"></label>
+ <small id="aiTip"></small>
+ <div class="aiGet"><label>API Key<input id="userKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="4096"></label>
+ ${btn('connectAI','获取模型列表','btn light')}</div>
+ <datalist id="ponyModels"></datalist>
+ ${modelField('default','默认模型 ID','从列表选择，或直接填写模型 ID')}
+ <small id="aiSource">不提供模型列表的服务可以直接填写模型 ID。</small>
+ <details id="overrideAI"><summary>按功能选模型 <small>对话、文案、翻译和视觉</small></summary>
+ <div class="aiGrid">${aiUses.map(([id,title])=>modelField(id,id==='vision'?'图片与视频理解':title,id==='vision'?'留空不启用':'跟随默认模型')).join('')}</div>
+ <div class="aiGet"><label>视觉验证方式<select id="aiVisionMode"><option value="image">图片与视频关键帧</option><option value="video">原生视频输入</option></select></label>
+ ${btn('useDefault','清空单独选型','minor')}</div>
+ </details>
  </section>
+ <div id="checkResult" role="status" aria-live="polite" class="aiNotice" ${message?'':'hidden'}>${esc(message)}</div>
+ <small>只用文字可留空视觉模型。首次启用或更改模型会发送测试短句，选配视觉时会发送合成色块，可能计费。密钥由 Windows 加密保存在本机。</small>
  <details id="captureSettings"><summary>${W.me.collector?'数据采集与授权链接':'授权链接下载 · 个人 TikHub'} <small>TikHub · ${ui.download?.has_key?'已配置':'可选'}</small></summary>
  <label>TikHub Key<input id="downloadKey" type="password" autocomplete="new-password" placeholder="${ui.download?.has_key?'留空保留已存密钥':'用于采集、授权下载或趋势查询'}"></label>
  <div class="aiNote">本地优化和小马的公开联网无需 TikHub。</div>
  <label>TikHub 服务地址<select id="downloadBase">${options(['https://api.tikhub.io','https://api.tikhub.dev'].map(x=>[x,x]),ui.download?.base_url||'https://api.tikhub.io')}</select></label>
  <label class="hubCheck"><input type="checkbox" id="allowHub" ${ui.download?.trends?'checked':''}>允许小马在我明确要求时用 TikHub 查趋势</label>
  <div class="aiNote">按 TikHub 套餐计费。小马调用前会逐次确认费用范围，按平台和市场各计 1 次。仅发送公开关键词或地区。关闭后仍可查公开来源。</div></details>
- <div class="aiFoot">${btn('checkSaved','验证已存连接','minor')}${a.hasKey?btn('removeAI','移除密钥','minor aiRemove'):''}<div class="fill"></div>${btn('save','保存设置','btn primary')}</div>
+ <div class="aiFoot">${btn('checkSaved','测试连接','minor')}${btn('removeAI','删除此配置','minor aiRemove')}<div class="fill"></div>${btn('save','保存并启用','btn primary')}</div>
  </section>`);
  const link=$('arkDesktopLink');
  if(link)link.onclick=async()=>{
@@ -1780,91 +1779,109 @@ function showSettings(message,advanced=false){
   catch(e){link.disabled=false;flash(e.message)}
  };
  if($('netJoin'))void teamJoin();
- renderProof();
- $('myAI').onchange=e=>{renderProof();if(e.target.dataset.use)$('checkResult').hidden=true};
+ const select=$('aiService');
+ const updateHint=()=>{
+   const base=$('aiBase').value.trim().replace(/\/+$/,'');
+   const profile=a.profiles[select.value];
+   const saved=profile?.hasKey && base===profile.base;
+   let local=false;
+   try{local=['localhost','127.0.0.1','[::1]'].includes(new URL(base).hostname)}catch{}
+   $('userKey').placeholder=saved?'留空沿用此地址已保存的密钥':local?'本机未启用鉴权可留空':'填写你自己的 API Key';
+   $('aiTip').textContent=local?'请先启动本机模型服务，并确认端口和模型 ID。':
+    select.value==='qwen'?'请按百炼控制台填写对应工作空间和地域的完整地址。':
+    select.value==='ark'?'可在模型 ID 填写火山方舟的推理接入点 ID。':
+    select.value==='custom'?'自定义服务需兼容所选协议。远程接口使用 HTTPS，本机可使用 HTTP。':
+    '请核对服务地址。切换地址不会转发已保存的密钥。';
+ };
+ const clearList=()=>{$('ponyModels').replaceChildren();$('aiSource').textContent='可直接填写模型 ID，不必先获取列表。'};
+ function chooseService(){
+   const id=select.value,profile=a.profiles[id],service=a.services.find(s=>s.id===id);
+   $('aiBase').value=profile?.base || service?.base || (id==='custom'?a.suggestedBase:'');
+   $('aiProtocol').value=profile?.protocol||'chat';
+   $('userKey').value='';
+   for(const [name] of [['default'],...aiUses])
+     $('ai-'+name).value=profile?.choices[name] || (id==='custom' && name==='default'?a.defaultModel:'');
+   $('aiVisionMode').value=profile?.visionMode||'image';
+   $('overrideAI').open=aiUses.some(([id])=>$('ai-'+id).value);
+   $('myAI').querySelector('[data-go=removeAI]').hidden=!profile;
+   clearList();updateHint();
+ }
+ chooseService();
+ select.onchange=()=>{chooseService();$('checkResult').hidden=true};
+ $('aiBase').oninput=()=>{$('userKey').value='';clearList();updateHint()};
+ $('userKey').oninput=clearList;
  $('userKey').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();handle('connectAI')}};
 }
-function resetChoices(defaultModel){
- const a=ui.ai;
- if(defaultModel&&!a.models.some(x=>x.id===a.defaultModel))return aiMessage('当前列表暂未提供 '+a.defaultModel+'，请先刷新列表或检查权限。');
- if(defaultModel)$('ai-default').value=a.defaultModel;
+function resetChoices(){
  for(const [name] of aiUses)$('ai-'+name).value='';
-
- renderProof();
-}
-function renderProof(){
- const a=ui.ai;
- const overrides=aiUses.filter(([id])=>$('ai-'+id).value).length;
- $('overrideAI').querySelector('small').textContent=overrides?overrides+' 项自定义':'全部跟随';
-
- const names=[...new Set(aiUses.map(([id])=>$('ai-'+id).value||$('ai-default').value))],pending=names.filter(m=>!Object.hasOwn(a.verified,m));
- const proved=names.filter(m=>!pending.includes(m));
- $('proofAI').textContent=!a.hasKey?'获取模型列表后，请选择可用模型。':
-    (proved.length?proved.map(m=>m+' · '+(a.verified[m].mode==='image'?'图片':'视频')+'验证通过').join('　'):'')+
-    (pending.length?'　保存时验证所选模型的图片或视频理解能力。':'');
+ $('aiVisionMode').value='image';
 }
 function aiMessage(t){
  const n=$('checkResult');if(!n)return;
  n.textContent=t;n.hidden=false;n.scrollIntoView({block:'nearest'});
 }
-function readChoice(){return Object.fromEntries([...document.querySelectorAll('#myAI [data-use]')].map(el=>[el.dataset.use,el.value]))}
+function readChoice(){
+ return Object.fromEntries([...document.querySelectorAll('#myAI [data-use]')].map(el=>[el.dataset.use,el.value.trim()]));
+}
 async function configureModels(op){
- if(ui.aiBusy||!$('myAI'))return;
- const key=$('userKey').value.trim(),dl=$('downloadKey').value.trim(),choices=readChoice();
- const trends=$('allowHub').checked, hubChanged=trends!==!!ui.download?.trends;
- if(op==='save'&&trends&&!dl&&ui.download?.source!=='local')return aiMessage('请先配置自己的 TikHub Key，或取消勾选趋势查询。');
- const base=$('downloadBase').value.trim(),baseChanged=base!==(ui.download?.base_url||'https://api.tikhub.io');
-  const changed=['default',...aiUses.map(x=>x[0])].some(u=>(ui.ai.choices[u]||'')!==choices[u]);
- if(op==='clear'&&!confirm('移除当前成员的个人 AI 密钥和模型偏好？原有任务与成品保留。'))return;
- if(op==='connect'&&changed&&!key&&!dl&&!baseChanged)op='save';
- if(op==='connect'&&(dl||baseChanged||changed||hubChanged))return aiMessage('你也改了其他设置，请先点下方「保存设置」。');
-  if(['refresh','check'].includes(op)&&(key||changed||dl||baseChanged||hubChanged))return aiMessage('有未保存的更改，请先保存。');
- if(op==='connect'&&!key&&!ui.ai.hasKey)return aiMessage('请先填写自己的个人模型服务 Key。');
- if(op==='check'&&!ui.ai.hasKey&&!ui.download?.has_key)return aiMessage('请先配置个人 OneAPI。');
- if(['save','connect'].includes(op)&&!key&&ui.ai.hasKey&&(!ui.ai.configured||changed)&&ui.ai.models.length&&!dl&&!baseChanged&&aiUses.some(([id])=>!ui.ai.models.some(m=>m.id===(choices[id]||choices.default)))&&op==='save')return aiMessage('请选择列表中可用的模型，再点「保存设置」。');
- if(op==='save'&&key&&changed)return aiMessage('更换密钥会重新获取模型。请先清空输入框保存选型，或关闭后单独更换密钥。');
-  if(op==='save'&&baseChanged&&ui.download?.has_key&&!dl)return aiMessage('更改 TikHub 地址时，请同时填写相应的 TikHub Key。');
-  const keep=$('overrideAI').open;
- const box=$('myAI');ui.aiBusy=true;
+ const box=$('myAI');
+ if(ui.aiBusy||!box)return;
+ const key=$('userKey').value.trim(),service=$('aiService').value,base=$('aiBase').value.trim();
+ const protocol=$('aiProtocol').value,choices=readChoice(),visionMode=$('aiVisionMode').value;
+ const dl=$('downloadKey').value.trim(),trends=$('allowHub').checked,dlBase=$('downloadBase').value;
+ const hubChanged=dl||trends!==!!ui.download?.trends||dlBase!==(ui.download?.base_url||'https://api.tikhub.io');
+ const prior=ui.ai.profiles[service];
+ const changed=key||service!==ui.ai.active||base!==(prior?.base||'')||protocol!==(prior?.protocol||'chat')||
+   visionMode!==(prior?.visionMode||'image')||Object.entries(choices).some(([k,v])=>(prior?.choices[k]||'')!==v);
+ if(op==='clear'&&!confirm('删除此服务在本机为当前成员保存的密钥和选型？'))return;
+ if(op==='save'&&hubChanged&&trends&&!dl&&!ui.download?.has_key)return aiMessage('请先配置 TikHub Key 或取消勾选。');
+ if(op==='save'&&ui.download?.has_key&&dlBase!==ui.download.base_url&&!dl)return aiMessage('更改 TikHub 地址时请重新填写密钥。');
+ if(!service&&(op!=='save'||key||base||choices.default))return aiMessage('请先选择服务商，其他服务请选择「自定义接口」。');
+ if(op==='save'&&service&&changed&&!choices.default)return aiMessage('请选择或输入默认模型 ID。');
  const controls=[...$('panel').querySelectorAll('button,select,input')].filter(el=>!el.disabled);
+ ui.aiBusy=true;
  controls.forEach(el=>el.disabled=true);
  const notice=[];
- let result=null;
  try{
-   if(op==='save'&&(dl||baseChanged||hubChanged)){
-      await send('/api/download/settings',{key:dl,base_url:base,trends});$('downloadKey').value='';
-      ui.download=await send('/api/download/settings');notice.push('TikHub 已保存。');
-      if(originalTD())await originalTD().reload();
+   if(op==='save'&&hubChanged){
+     await send('/api/download/settings',{key:dl,base_url:dlBase,trends});
+     $('downloadKey').value='';ui.download=await send('/api/download/settings');notice.push('TikHub 已保存。');
    }
-   const action=op==='save'?key?'connect':changed?'apply':ui.ai.hasKey&&!ui.ai.configured?'connect':null:op;
-   if(action&&(op!=='check'||ui.ai.hasKey)){
-     aiMessage(action==='refresh'?'正在读取当前分组的模型列表…':action==='clear'?'正在移除…':'正在向模型网关获取模型并验证所选能力，请稍候…');
-     result=await workAPI('ai',{action,rev:ui.ai.rev,key:action==='connect'?key:'',choices});
+   const action=op==='connect'?'discover':op==='save'?'apply':op;
+   if(service&&(op!=='save'||changed||!ui.ai.configured)){
+     if(action==='discover')$('aiSource').textContent='正在获取模型列表…';
+     else aiMessage(action==='clear'?'正在删除配置…':'正在验证模型，请稍候…');
+     const result=await workAPI('ai',{action,rev:ui.ai.rev,key,choices,service,base,protocol,visionMode});
+     if(action==='discover'){
+       $('checkResult').hidden=true;
+       $('ponyModels').replaceChildren(...result.models.map(name=>new Option(name,name)));
+       $('aiSource').textContent=result.models.length?'找到 '+result.models.length+' 个模型，点输入框选择或输入关键词筛选。':'列表为空，可直接填写模型 ID。';
+       $('ai-default').disabled=false;$('ai-default').focus();return;
+     }
+     if(action==='check'){aiMessage('测试通过。点「保存并启用」后才会切换服务。');return}
      $('userKey').value='';adoptAI(result);
-     if(result.warning)notice.push(result.warning);
-     else if(action==='clear')notice.push('个人 AI 密钥已移除。');
-     else if(action==='refresh')notice.push(result.configured?'已更新模型列表。':'列表已更新，选择可用模型并保存后即可启用。');
-     else if(result.configured)notice.push(action==='connect'?'个人 Key 已保存，已启用所选模型。':'已验证所选模型。');
+     notice.push(action==='clear'?'已删除此服务的本机配置。':'已启用 '+result.effective.assistant+'。');
      refreshBanner();welcome();if(W.page==='analysis')void openEditions();else if(W.me.configured)void editionPoll();
-     if(originalTD())await originalTD().reload();
    }
-   if(op==='check'&&ui.download?.has_key){
-     try{await send('/api/download/settings/test',{});notice.push('TikHub 账户可用。')}catch(e){notice.push('TikHub '+e.message)}
-   }
+   if(originalTD())await originalTD().reload();
    if(ui.dialog!=='config'||!box.isConnected)return;
    const msg=notice.join(' ')||'个人设置已保存。';
-   if(!result?.warning&&(op==='save'||(ui.back&&op==='connect'&&ui.ai.configured))){
-     ui.aiBusy=false;
-     if(ui.back){ui.back=false;prepare(ui.source,ui.files)}else{closePanel();flash(msg);if(W.page==='capture'&&boss()&&(dl||baseChanged))await deskPage('capture')}
-   }else showSettings(msg,keep);
- }catch(e){if(box.isConnected)aiMessage([...notice,e.message].join(' '))}
- finally{ui.aiBusy=false;controls.forEach(el=>el.disabled=false)}
+   ui.aiBusy=false;
+   if(op==='clear')showSettings(msg);
+   else if(ui.back){ui.back=false;prepare(ui.source,ui.files)}
+   else{closePanel();flash(msg);if(W.page==='capture'&&boss()&&hubChanged)await deskPage('capture')}
+ }catch(e){
+   if(box.isConnected){
+     if(op==='connect')$('aiSource').textContent='列表未加载，可直接填写模型 ID。';
+     aiMessage([...notice,e.message].join(' '));
+   }
+ }finally{ui.aiBusy=false;controls.forEach(el=>el.disabled=false)}
 }
 function verifyChannels(){return configureModels('check')}
 function saveSettings(){return configureModels('save')}
 function modelStamp(f){
  const m=f.models;if(!m?.vision||f.video_only)return '';
  const label=m.vision===m.writer&&m.writer===m.translation?m.writer:`理解 ${m.vision} · 文案 ${m.writer} · 翻译 ${m.translation}`;
- return `<small class="jobModels">${esc(label)} · 最高档</small>`;
+ return `<small class="jobModels">${esc(label)}</small>`;
 }
 

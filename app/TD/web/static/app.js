@@ -941,7 +941,7 @@ function renderCopyButtons() {
       button.dataset.path = target;
       button.dataset.mode = entry.mode;
       button.dataset.label = entry.label;
-      button.title = ready?(info.title || info.hint):'在个人偏好设置中验证 OneAPI 后即可生成文案';
+      button.title = ready?(info.title || info.hint):'在偏好设置中启用视觉模型后即可生成文案';
       button.textContent = active ? '生成中…' : entry.label;
       button.disabled = active || !!State.copyBusyPath || !ready ||
         !!State.batchCopy || State.expired;
@@ -1500,8 +1500,8 @@ function renderTranslation(item, path) {
 
   el.transText.textContent = '正在生成' + row[1] + '译文…';
   el.transStatus.textContent = '译文生成中';
-  if(!copyReady()){
-    el.transText.textContent='在「更多设置」验证个人 OneAPI 后即可翻译。';
+  if(!providerInfo('deepseek')?.has_key){
+    el.transText.textContent='在「偏好设置」启用文字模型后即可翻译。';
     el.transStatus.textContent='尚未启用 AI';el.transRetry.hidden=false;return;
   }
   if (path) void loadTranslation(path, target);
@@ -1577,7 +1577,7 @@ function renderCopySettings(data) {
   const models=data?.providers;
   byID('setupForCopy').classList.toggle('hidden',!!models?.gemini?.has_key);
   el.setSummary.textContent = models?.gemini?.has_key ?
-    '视频理解 '+models.gemini.model+' · 文案 '+models.deepseek.model+' · max':'请先到个人偏好设置验证 OneAPI';
+    '视频理解 '+models.gemini.model+' · 文案 '+models.deepseek.model:'请先到偏好设置启用视觉模型';
   updateCopyButtons();renderCopyButtons();
 }
 async function loadCopySettings() {
@@ -2296,7 +2296,7 @@ async function submitAutoFlow() {
     return;
   }
   if (!copyReady()) {
-    notice('请在「更多设置」验证个人 OneAPI', 'warn');
+    notice('请在「更多设置」验证个人模型', 'warn');
     toggleSettings(true);
     return;
   }
@@ -2742,7 +2742,7 @@ function bindEvents() {
   });
   el.copyTrans.addEventListener('click', copyTranslation);
   el.transRetry.addEventListener('click', function () {
-    if(!copyReady())return openSettings();
+    if(!providerInfo('deepseek')?.has_key)return openSettings();
     const path = State.activeCopyPath;
     const item = State.copyResults[path];
     if (item && item.data) {

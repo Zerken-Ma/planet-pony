@@ -24,7 +24,7 @@ const reason=x=>x.reason||x.flags?.map(k=>flags[k]||k).join('、')||(x.first?.pa
 function nav(){
  const row=(k,icon,t)=>wbtn('page:'+k,I(icon,20)+`<span>${t}</span>`,W.page===k?'on':'',false,t);
  $('nav').innerHTML=`<div class="identity"><img src="./ark.svg" alt=""><span>PathPony</span>${wbtn('compact',I('panel',16),'',false,'折叠导航')}</div>
- <div class="arkTeam"><span>PathPony</span><small title="产品持续迭代中，不定期发布功能更新与问题修复。">寻径小马 · 2.1.0</small></div><div class="railTitle">运营</div>${row('board','board','数据看板')}${!W.me.summaryOnly?row('biz','chart','经营分析'):''}${canTD()?row('capture','db','数据采集')+row('analysis','trend','每日分析')+row('lab','chart','A/B 实验室'):''}${row('people','users','账号管理')}
+ <div class="arkTeam"><span>PathPony</span><small title="产品持续迭代中，不定期发布功能更新与问题修复。">寻径小马 · 2.2.0</small></div><div class="railTitle">运营</div>${row('board','board','数据看板')}${!W.me.summaryOnly?row('biz','chart','经营分析'):''}${canTD()?row('capture','db','数据采集')+row('analysis','trend','每日分析')+row('lab','chart','A/B 实验室'):''}${row('people','users','账号管理')}
  ${canTD()?`<div class="railTitle">内容工具</div>${row('radar','globe','选题雷达')}${row('materials','folder','素材库')+row('release','clap','发布协作')}${row('td','magic','视频轻微优化')}${row('studio','clap','精细化制作')}`:''}
  ${row('feedback','bulb','吐槽建议')}${canTD()?row('systemdesk','shield','系统管理'):''}<div class="fill"></div><button type="button" id="landscape" title="四季风景设置" aria-label="四季风景设置">${I("spark",19)}<span>四季风景</span></button><button id="restore" data-w="showAI" title="打开小马助手" aria-label="打开小马助手"><img src="./pony.webp" alt=""><span>小马助手</span></button>${wbtn('tour',I('help',19)+'<span>新手教程</span>','',false,'新手教程')}
  ${boss()?row('members','users','成员管理'):''}${canTD()?wbtn('settings',I('set')+'<span>偏好设置</span>','',false,'偏好设置'):''}
@@ -122,8 +122,11 @@ function welcome(){
     $('ask').placeholder='只读成员';$('ask').disabled=true;
     $('privacy').textContent='如需使用小马，请联系管理员开通运营权限。';
  }else if(!W.me.configured){
-    $('aiStatus').innerHTML=wbtn('settings',ui.ai?.hasKey?'验证连接':'设置连接','minor');
- }else $('aiStatus').textContent=td?'视频与文案':'随时为你解答';
+    $('aiStatus').innerHTML=wbtn('settings','设置连接','minor');
+ }else {
+    const m=ui.ai?.effective?.assistant;
+    $('aiStatus').innerHTML=wbtn('settings',esc(m ? (m.length>23 ? m.slice(0,21)+'…' : m) : '模型设置'),'minor',false,m || '模型设置');
+ }
  chatView();
 }
 function showProof(i){
@@ -872,8 +875,8 @@ function tutorialTasks(){
  if(detail)add('用小马','bulb','向小马追问数据依据','数据看板 / 小马助手 / 历史会话',[
  '先选好平台、周期和负责人。点悬浮小马唤回助手，新问题可以另开对话。','提问时写清楚指标、对比范围和希望的输出。查看回复里的引用，回到看板核实。','点「历史会话」找回讨论，在「个人偏好」保存希望小马记住的表达方式。'
  ],'发送时会将问题和当前范围的摘要、部分明细交给所选模型。不要在问题里粘贴密钥。','board','#ask','assistant','按当前看板给我列出总净涨粉贡献最大的三个账号，拆开存量和新进贡献，说明缺采会怎样影响判断。');
- add('用小马','set','连接个人模型','偏好设置 / 个人模型服务 Key / 全部 AI 功能',[
- '在个人设置的专用输入框填个人模型服务 Key，点「保存并获取模型」。','选可用模型并「保存设置」。需要区分写作、翻译和视频理解时展开「按功能单独选择」。','通过「验证已存连接」检查结果。视频理解需要所选模型支持对应输入。'
+ add('用小马','set','连接个人模型','偏好设置 / 模型服务 / 默认模型 ID',[
+ '从「模型服务」选择服务商或自定义接口，核对地址和协议。远程服务需要个人 API Key。','点击「获取模型列表」选择默认模型，或直接填写模型 ID。只用文字时填这一个模型就够了。','看图或分析视频时，展开「按功能选模型」指定视觉模型。点击「保存并启用」，验证通过后生效。'
  ],'验证和后续调用可能计费。密钥只填入专用设置，避免放进会话、反馈或截图。','settings','#myAI');
  }
  if(primary&&!admin)add('团队协作','sync','申请加入团队','偏好设置 / 团队数据同步 / 申请加入团队',[

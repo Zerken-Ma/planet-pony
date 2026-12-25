@@ -246,8 +246,8 @@ class Task:
             and tools.BOARD.search(self.q) and not re.search(r'模板|示例|样例|计划|以下|如下|[，,：:]\s*\d|\n',self.q))
         if self.sheet:self.wants_file=True
         if self.direct:self.mode='off';self.follow=None
-        if self.images and provider(self.uid)[1].get('capability')!='image':
-            raise ValueError('当前对话模型未通过图片验证。请在偏好设置中为小马选择通过图片验证的模型。')
+        if self.images and provider(self.uid,'vision')[1].get('capability')!='image':
+            raise ValueError('请在偏好设置中为小马选择通过图片验证的视觉模型。')
         self.plan=[];self.confirmed_write=False;self.public_optional=False
     def start(self,cid):
         self.started=time.monotonic();self.pause=0.0
@@ -653,9 +653,9 @@ class Task:
         self.is_public=False
         self.setplan(['analyze']+(['document'] if self.sheet else []))
         count=len(self.images)
-        self.record('图片识别' if count else '文本制表','处理中','仅使用个人设置中的小马对话模型，不调用公开搜索。')
-        pid,item,keys=provider(self.uid)
-        if item.get('base_url')!=modelhub.URL or count and item.get('capability')!='image':
+        self.record('图片识别' if count else '文本制表','处理中','仅使用当前服务的视觉模型或对话模型，不调用公开搜索。')
+        pid,item,keys=provider(self.uid,'vision' if count else 'assistant')
+        if count and item.get('capability')!='image':
             raise ValueError('请核对小马对话模型和图片验证状态。')
         prompt=_ATTACH_RULES+(_SHEET_RULES if self.sheet else '请按用户要求回答，图中数字难以确认时标出不确定的位置。只返回 JSON 对象 {"answer":"中文回答"}。')
         prompt+='\n'+a.pack({'问题':self.q,'指定的小马回复':self.excerpt,'图片数':count})

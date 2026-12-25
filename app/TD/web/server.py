@@ -895,7 +895,7 @@ class Handler(BaseHTTPRequestHandler):
                        "/api/copy/translate","/api/copy/translate-one","/api/copy/variants","/api/copy/variants/next")
                        or (path=="/api/autoflow" and (payload.get("video_only") is not True or not payload.get("local_paths"))))
             if needs_ai and not public_settings()["providers"]["deepseek"]["has_key"]:
-                self._send(_error("请先在偏好设置中验证自己的 OneAPI Key 和模型。"),409)
+                self._send(_error("请先在偏好设置中连接个人模型。"),409)
                 return
             if path in ("/api/ark/media","/api/ark/ask"):
                 try:

@@ -44,7 +44,7 @@ s=s.replace('<div id="login">','<div id="seasons" aria-hidden="true"></div><div 
 s=s.replace('<span class="spark"><i data-icon="magic"></i></span><h3>小马 AI 助手</h3>','<img class="maAvatar" src="./pony.webp" alt=""><h3>小马助手</h3>')
 s=s.replace('aria-label="收起小马">—','aria-label="收起小马" title="收起为悬浮小马"><i data-icon="panel"></i>')
 write('home.html',s)
-js=read('ark.js').replace('void boot();','').replace('const id=ui.focus||','const id=conversationID()||').replace("ui.chat.delete(ui.focus||'none')","ui.chat.delete(conversationID()||'none')")
+js=read('ark.js').replace("const promptSetup=()=>!ui.config?.providers?.gemini?.has_key||", "const promptSetup=()=>").replace("const missing=promptSetup()?", "const missing=!ui.config?.providers?.gemini?.has_key?").replace('void boot();','').replace('const id=ui.focus||','const id=conversationID()||').replace("ui.chat.delete(ui.focus||'none')","ui.chat.delete(conversationID()||'none')")
 js=js.replace("const tools= f&&terminal(f)", "let tools= f&&terminal(f)").replace(" $('caption').innerHTML=tdCard", """ if(f?.out)tools+=wbtn('handoff','转入精细化制作'+I('arrow',16),'btn primary');
  $('caption').innerHTML=tdCard""")
 js=js.replace(" $('aiStatus').textContent=ui.config", " if(W.page!=='td')return;\n $('aiStatus').textContent=ui.config")
@@ -69,7 +69,7 @@ replace_control("const r=await send('/api/autoflow',links?{share_urls:items}:{lo
 replace_control("case 'start':await submit();break;", "case 'localOnly':await submit(true);break;case 'start':await submit();break;")
 replace_control('仅处理有权使用的素材。', '仅处理有权使用的素材。选择「一键全流程」时，')
 replace_control('链接先经 TikHub 下载。','链接先经 TikHub 下载。')
-replace_control('请先设置个人模型服务。','一键全流程需配置个人模型服务。')
+replace_control('请先设置个人模型服务。','一键全流程需在偏好设置中选配视觉模型。')
 replace_control("一键文案和小马需要个人模型服务。分步处理可单独优化。","可直接导入视频在本机优化。生成文案和使用小马需配置个人模型服务。")
 replace_control('<a href="./index.html">改用分步处理</a><div class="fill"></div>', '''<a href="./index.html">分步处理</a><div class="fill"></div>${links?'':btn('localOnly','仅本机优化','btn light')}''')
 replace_control(" const names=[f&&!f.local",''' const localOnly=f?.video_only;
@@ -79,7 +79,7 @@ replace_control(" const completed=i===4?",''' const skipped=localOnly&&(i===2||i
    const completed=skipped?false:i===4?''')
 replace_control("const current=i===idx&&!completed;", "const current=i===idx&&!completed&&!skipped;")
 replace_control("row?'重新生成':'重试生成文案'", "row?'重新生成':f.video_only?'生成文案':'重试生成文案'")
-replace_control(" case 'regenerate':await another(f,s,true);break;", " case 'regenerate':if(promptSetup()){ui.back=false;setup();break}if(f?.video_only&&!confirm('将把该视频或关键帧发送至个人模型服务，用于理解和生成文案。继续吗？'))break;await another(f,s,true);break;")
+replace_control(" case 'regenerate':await another(f,s,true);break;", " case 'regenerate':if(!ui.config?.providers?.gemini?.has_key){ui.back=false;setup();break}if(f?.video_only&&!confirm('将把该视频或关键帧发送至个人模型服务，用于理解和生成文案。继续吗？'))break;await another(f,s,true);break;")
 replace_control(" if(row&&!tr)void translate",''' if(f?.video_only&&!row){
     const help=document.querySelector('.tdEn');if(help)help.textContent=f.out?'视频已在本机优化。需要英文和译文时，点击下方「生成文案」。':terminal(f)?'本次本机优化未完成，可重新导入。':'正在本机处理视频，不会上传素材。';
  }
@@ -102,10 +102,8 @@ replace_control("if(ui.back===true){","if(originalTD())await originalTD().reload
 replace_control("case 'open':ui.focus=arg;", "case 'open':if(tdSection()!=='quick')await routeTD('quick');ui.focus=arg;")
 js=sub(js,"async function readSettings(){","function prepare(",'')
 replace_control("case 'checkSaved':", """case 'connectAI':await configureModels('connect');break;
- case 'refreshAI':await configureModels('refresh');break;
  case 'removeAI':await configureModels('clear');break;
- case 'useDefault':resetChoices(false);break;
- case 'resetAI':resetChoices(true);break;
+ case 'useDefault':resetChoices();break;
  case 'checkSaved':""")
 replace_control("if(f?.out)tools+=", "if(f?.out&&canTD())tools+=")
 replace_control("$('caption').innerHTML=tdCard", "if(f&&terminal(f))tools+=creativeTools(f); $('caption').innerHTML=tdCard")

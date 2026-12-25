@@ -104,7 +104,7 @@ async function keywordAction(k,a){
    const off=a==='disable',daily=a==='enable';
    const tip=off?'后续将使用免费公开来源。已提交的请求无法撤回，既有记录保留。':
     (daily?'按北京时间每天 08:00 采集。将在本机创建当前 Windows 用户的计划任务。错过后当天补采，今天已过 08:00 且还未采集时将立即执行。电脑需开机、登录且联网。':'立即刷新四个平台的热词，不影响每日定时计划。')+
-    '使用所有者的个人 TikHub 额度，按实际请求计费。TikTok 搜索词、美国 X 趋势、Instagram 探索各一次。YouTube 使用采集机 Google 项目配额，仅显示官方热门视频原始标题。付费接口不自动重试，定时批次缺失的平台仅补查公开来源。其他平台新词按需使用采集机 OneAPI 分批翻译。结果对工作空间成员可见。';
+    '使用所有者的个人 TikHub 额度，按实际请求计费。TikTok 搜索词、美国 X 趋势、Instagram 探索各一次。YouTube 使用采集机 Google 项目配额，仅显示官方热门视频原始标题。付费接口不自动重试，定时批次缺失的平台仅补查公开来源。其他平台新词按需使用采集机所选模型 分批翻译。结果对工作空间成员可见。';
    popup('keywordConfirm',off?'停用每日 TikHub？':daily?'允许每天使用 TikHub 额度？':'允许本次使用 TikHub 额度？',`<p>${esc(tip)}</p><div class="bar">${wbtn('keywords','取消','btn light')}<div class="fill"></div>${wbtn('keywordApprove',off?'确认关闭':daily?'授权并开启':'授权并采集','btn primary')}</div>`);
  }else if(k==='keywordApprove'&&W.kwApproval){
    const op=W.kwApproval;W.kwApproval=null;

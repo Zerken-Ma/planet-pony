@@ -45,7 +45,7 @@ async function readSettings(){
 function setup(){
  const p=ui.config?.providers||{};
  popup('config','偏好设置',`
- <p class="sub">使用个人 OneAPI 密钥接入视频理解、英文文案、译文和小马。密钥由本机 Windows 用户加密保存。留空可保留现有密钥。</p>
+ <p class="sub">使用个人模型设置接入视频理解、英文文案、译文和小马。密钥由本机 Windows 用户加密保存。留空可保留现有密钥。</p>
  <label>个人模型服务 密钥<input id="userKey" type="password" autocomplete="off" placeholder="${promptSetup()?'尚未配置':'已保存，留空不更改'}"></label>
  <label>视频理解模型<input id="vision" value="${esc(p.gemini?.model||'MiniMax-M4')}" maxlength="150"></label>
  <label>文案与翻译模型<input id="writer" value="${esc(p.deepseek?.model||'DeepSeek-V4.1-Flash')}" maxlength="150"></label>
@@ -71,7 +71,7 @@ function prepare(source='file',files=null){
  const links=source==='links';
  popup('new','一键全流程',`<div class="sourceTabs">${btn('file','本地视频','btn '+(!links?'primary':'light'))}${btn('links','授权链接','btn '+(links?'primary':'light'))}</div>
  ${links?'<label>多平台授权分享链接<textarea id="links" placeholder="每行一条授权链接，最多 20 条"></textarea></label>':`<label>导入本地视频<input id="files" type="file" accept=".mp4,.mov,.m4v,.mkv,.avi,.webm" multiple></label><div id="chosen" class="mini"></div>`}
- <div class="sub">仅处理有权使用的素材。${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务 用于理解和文案。自动配粤语译文，支持随时换语言。</div>
+ <div class="sub">仅处理有权使用的素材。${links?'链接先经 TikHub 下载。':''}视频在本机优化，视频或关键帧发到个人模型服务用于理解和文案。自动配粤语译文，支持随时换语言。</div>
  <div id="prereq"></div><div class="bar"><a href="./index.html">改用分步处理</a><div class="fill"></div>${btn('start',I('magic')+'开始一键全流程','btn primary')}</div>`);
  if(links)$('links').value=ui.links||'';
  else chosen();
@@ -260,7 +260,7 @@ async function ask(retry=false){
  finally{convo.busy=false;if(talk()===convo)chatView()}
 }
 function teach(i){
- const tips=[['选择素材','点「一键全流程」，选本地视频，或贴入授权作品链接，可混合十个平台。每行一条，单次最多 20 条。'],['确认并开始','先在偏好设置填入个人模型服务 密钥，使用链接时还需要 TikHub。点击「开始一键全流程」，可在历史任务里看进度或取消。'],['看文案、存成品','英文下方默认是粤语。用右上角切换语言，点「换一条」看下一条。「重新生成」会再次调用模型。检查预览后下载成品。']];
+ const tips=[['选择素材','点「一键全流程」，选本地视频，或贴入授权作品链接，可混合十个平台。每行一条，单次最多 20 条。'],['确认并开始','先在偏好设置启用视觉模型，使用链接时还需要 TikHub。点击「开始一键全流程」，可在历史任务里看进度或取消。'],['看文案、存成品','英文下方默认是粤语。用右上角切换语言，点「换一条」看下一条。「重新生成」会再次调用模型。检查预览后下载成品。']];
  const tip=tips[i];popup('help',`小马带你操作　${i+1} / 3`,`<div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>${tip[0]}</b><p>${tip[1]}</p></div></div><div class="bar">${i?btn('help:'+(i-1),'上一步'):''}<div class="fill"></div>${i<2?btn('help:'+(i+1),'下一步','btn primary'):btn('create','选择素材','btn primary')}</div>`);
 }
 async function action(v){
