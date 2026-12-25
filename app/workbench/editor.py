@@ -110,7 +110,10 @@ def render(k,rid,old,space):
             if audio:cmd+=['-map','[a]','-c:a','aac','-b:a','160k']
             cmd+=['-c:v','libx264','-crf','19','-preset','veryfast','-pix_fmt','yuv420p','-movflags','+faststart',str(tmp)]
             subprocess.run(cmd,cwd=scratch,check=True,timeout=5400,creationflags=subprocess.CREATE_NO_WINDOW,stderr=subprocess.DEVNULL)
-        actual,_=probe(tmp)
+        actual,has_audio=probe(tmp)
+        if audio and not has_audio:
+            message='输出缺少预期音轨，请检查素材并重试。'
+            raise ValueError(message)
         if abs(actual-sum(s['b']-s['a'] for s in shots))>max(.6,len(shots)*.095):raise ValueError()
         tmp.replace(file);target=str(file);state='done';message=''
     except Exception:

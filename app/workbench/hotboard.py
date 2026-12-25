@@ -77,7 +77,10 @@ def save(c,code,card,t,response=None,key=''):
     for r in card['rows']:
         v=pulse.safe_text(r.get('text'),160 if code=='youtube' else 80)
         if not v or not link(r.get('url')) or re.search(r'(?i)sk-[\w-]{8}|bearer |api[_ -]?key|access_token|[\x00-\x1f]',v):continue
-        expiry=min(int(source_time.timestamp()),int(r.get('time') or source_time.timestamp()))
+        # Validate each explicit observation before bounding it by the board time.
+        observed=r.get('time',source_time.timestamp())
+        if type(observed) not in (int,float) or not t.timestamp()-TTL<observed<=t.timestamp():continue
+        expiry=min(int(source_time.timestamp()),int(observed))
         if 0<=t.timestamp()-expiry<TTL:valid.append(dict(text=v,url=r['url'],time=expiry))
     if not valid:raise ValueError()
     card['rows']=valid
