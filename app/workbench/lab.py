@@ -1,5 +1,6 @@
 """Workspace-scoped editorial experiments and explicit shared-folder handoff."""
 
+from collections import defaultdict
 import hashlib
 import json
 import os
@@ -41,6 +42,7 @@ FIELDS = dict(
     variant=1,
     caption=3000,
     scheduled=16,
+    publishedAt=16,
     status=8,
     material=64,
     reference=160,
@@ -69,16 +71,17 @@ def clean(data):
             raise ValueError("实验名和分组需要同时填写")
     if item["window"] and item["window"] not in WINDOWS:
         raise ValueError("请选择有效的观察周期")
-    if item["scheduled"]:
-        try:
-            item["scheduled"] = datetime.strptime(
-                item["scheduled"], "%Y-%m-%dT%H:%M"
-            ).isoformat(timespec="minutes")
-        except ValueError:
-            raise ValueError("请重新选择发布时间") from None
+    for key in ("scheduled", "publishedAt"):
+        if item[key]:
+            try:
+                item[key] = datetime.strptime(
+                    item[key], "%Y-%m-%dT%H:%M"
+                ).isoformat(timespec="minutes")
+            except ValueError:
+                raise ValueError("请重新选择排期或实际发布时间") from None
     if item["status"] == "待发布" and not (item["scheduled"] and item["account"]):
         raise ValueError("待发布内容需要填写时间和账号")
-    for k in ("views", "likes", "interactions", "followers"):
+    for k in ("views", "likes", "interactions", "followers", "followerBase"):
         value = data.get(k)
         if value in ("", None):
             item[k] = None
@@ -107,72 +110,133 @@ def summary(rows):
     )
 
 
+MIN_PAIRS = 8
+
+
+def match_rows(valid):
+    """Match without using outcome data. Require complete overlap, no cherry-picking."""
+    slots = defaultdict(lambda: {"A": [], "B": []})
+    seen = set()
+    for r in valid:
+        if not r.get("publishedAt") or r.get("followerBase") is None:
+            return [], "补齐实际发布时间和发布时粉丝数。排期和新增粉丝不能代替这两项。"
+        t = datetime.fromisoformat(r["publishedAt"])
+        if t in seen:
+            return [], "有作品发布在同一分钟，请核对是否重复录入。"
+        seen.add(t)
+        slot = (t.isocalendar()[:2], t.weekday() >= 5, t.hour // 4)
+        slots[slot][r["variant"]].append(r)
+    pairs = []
+    for slot in sorted(slots):
+        groups = slots[slot]
+        if len(groups["A"]) != len(groups["B"]):
+            return [], "同一自然周、工作日或周末、同一 4 小时时段内的两组数量需一致。下一轮在相同时段交替发布。"
+        left, right = [sorted(groups[g], key=lambda r: (r["followerBase"], r["publishedAt"]))
+                       for g in GROUPS]
+        for a, b in zip(left, right):
+            low, high = sorted((a["followerBase"], b["followerBase"]))
+            if high * 10 > low * 11:
+                return [], "发布时的粉丝规模相差超过 10%。请在账号规模相近的阶段交替测试。"
+            pairs.append((a, b))
+    return pairs, ""
+
+
+def binomial_tails(n):
+    """Numerators of 2 * P(X <= i) for X ~ Binomial(n, 1/2), denominator 2**n."""
+    term, total = 1, 0
+    for i in range(n // 2 + 1):
+        total += term
+        yield i, 2 * total
+        term = term * (n - i) // (i + 1)
+
+
+def paired_stats(pairs):
+    """Distribution-free median interval and two-sided sign test, assuming independent pairs."""
+    delta = sorted(b["views"] - a["views"] for a, b in pairs)
+    n = len(delta)
+    # Invert the binomial tails for at least 95% coverage. Keep ties in the interval.
+    rank, denominator = 0, 2**n
+    for i, tail in binomial_tails(n):
+        if 20 * tail > denominator:
+            break
+        rank = i
+    positive = sum(x > 0 for x in delta)
+    negative = sum(x < 0 for x in delta)
+    nonzero = positive + negative
+    p = next(tail for i, tail in binomial_tails(nonzero) if i == min(positive, negative))
+    return dict(pairs=n, nonzero=nonzero, median=statistics.median(delta),
+                low=delta[rank], high=delta[-1-rank], p=min(1, p / 2**nonzero),
+                threshold=max(10, statistics.median(a["views"] for a, _ in pairs) / 10))
+
+
 def recommendation(rows, a, b):
-    """Guard the next script experiment against uneven timing and mixed cohorts."""
     valid = [r for r in rows if r["status"] == "已发布" and r["views"] is not None]
+
     def wait(title, action):
         return dict(title=title, action=action, pick="", works=[])
 
+    if not valid:
+        return wait("还没有播放读数", "发布后按统一周期记录播放、实际发布时间与发布时粉丝数。")
+    if any(r["status"] == "已发布" and r["views"] is None for r in rows):
+        return wait("已发布作品有读数缺失", "补录同一周期的播放量。未知值留空，不计为零。")
     if len({r.get("window") or "" for r in valid}) > 1 or any(
         not r.get("window") for r in valid
     ):
         return wait("先统一观察周期", "筛选同一周期，或编辑样本补录实际读数周期。累计播放不能当作首日播放。")
     for key, label in (("platform", "平台"), ("account", "账号"), ("subject", "题材"), ("region", "地区")):
         values = {r.get(key, "") for r in valid}
+        if "" in values:
+            return wait("先补充" + label, "编辑样本，补齐" + label + "后再比较两种脚本。")
         if len(values) > 1:
             return wait("先按" + label + "拆开看", "用上方筛选选定同一" + label + "，避免把不同受众的表现混在一起。")
-        if values == {""} and key in ("account", "subject"):
-            return wait("先补充" + label, "编辑样本，补齐" + label + "后再比较两种脚本。")
-    if min(a["n"], b["n"]) < 3:
-        gaps = [f"{g} 组还缺 {3-n} 条" for g, n in (("A", a["n"]), ("B", b["n"])) if n < 3]
-        return wait("再积累一些样本", "，".join(gaps) + "。用同一账号、题材和观察周期，每轮只换一个变量。")
+    if a["n"] != b["n"]:
+        return wait("两组有效样本数量不一致", f"A 组 {a['n']} 条，B 组 {b['n']} 条。按原计划补足较少的一组，避免按播放量挑选样本。")
     angles = [{r["angle"] for r in valid if r["variant"] == g} for g in GROUPS]
     if any(len(values) != 1 or "" in values for values in angles) or angles[0] == angles[1]:
         return wait("明确两组的脚本差异", "在「方案特点」中填写开场方式。同组保持一致，A、B 两组各用一种。")
-    if a["median"] == b["median"]:
-        return wait("两组播放中位数相同", "保留两种脚本，下一轮只调整第一秒字幕，再比较同周期播放。")
-    pick = "A" if a["median"] > b["median"] else "B"
-    diff = abs(a["median"] - b["median"])
+    pairs, error = match_rows(valid)
+    if error:
+        return wait("暂时无法逐对比较", error)
+    if len(pairs) < MIN_PAIRS:
+        return wait(f"已配对 {len(pairs)} 组作品", f"再记录 {MIN_PAIRS - len(pairs)} 对同条件作品后评估差异。每轮只换开场，交替安排两版的发布顺序。")
+
+    evidence = paired_stats(pairs)
+    threshold = evidence["threshold"]
+    pick = ""
+    if evidence["p"] < 0.05:
+        if evidence["low"] > threshold:
+            pick = "B"
+        elif evidence["high"] < -threshold:
+            pick = "A"
     examples = []
     for g, stats in zip(GROUPS, (a, b)):
         example = min((r for r in valid if r["variant"] == g),
                       key=lambda r: (abs(r["views"] - stats["median"]), r["title"]))
         examples.append({k: example[k] for k in ("variant", "title", "angle", "views")})
-    return dict(
-        title=f"{pick} 组播放中位数高 {diff:,.1f} 次".replace(".0 次", " 次"),
-        action=f"优先复测「{examples[GROUPS.index(pick)]['angle']}」。保留角色、场景和结尾，只改前 2 秒，发布满 {WINDOWS[valid[0]['window']]}后回看。",
-        pick=pick, works=examples,
-    )
+    if pick:
+        title = f"{pick} 组在这批历史样本中播放较高"
+        action = (f"下一轮验证「{examples[GROUPS.index(pick)]['angle']}」能否重复这一差异。"
+                  f"两版只改前 2 秒，交换发布顺序，满 {WINDOWS[valid[0]['window']]}后比较。")
+    else:
+        title = "暂时没有足够证据区分两种开场"
+        action = "保留两版，下一轮在相同时段交换发布顺序，按预设周期复查。"
+    return dict(title=title, action=action, pick=pick, works=examples, evidence=evidence)
 
 
 def compare(rows):
     a, b = [summary([r for r in rows if r["variant"] == g]) for g in GROUPS]
     notes = []
-    if min(a["n"], b["n"]) < 3:
-        notes.append("各组至少需要 3 条有播放记录的已发布作品，当前先补充样本。")
+    if min(a["n"], b["n"]) < MIN_PAIRS:
+        notes.append(f"配对分析至少需要 {MIN_PAIRS} 对作品，当前先补充样本。")
+    if min(a["paired"], b["paired"]) >= 3:
+        gap = (b["rate"] - a["rate"]) * 100
+        notes.append(
+            "两组样本互动率按两位小数计相差不到 0.01 个百分点。"
+            if abs(gap) < 0.005
+            else f"B 组样本互动率比 A 组{'高' if gap > 0 else '低'} {abs(gap):.2f} 个百分点。"
+        )
     else:
-        if a["cv"] is not None and b["cv"] is not None:
-            stable = "A" if a["cv"] < b["cv"] else "B"
-            if abs(a["cv"] - b["cv"]) < 0.01:
-                notes.append("两组播放量的相对波动接近。")
-            else:
-                notes.append(stable + " 组的播放表现更稳定。")
-                if (a["mean"] > b["mean"]) == (stable == "B") and a["mean"] != b[
-                    "mean"
-                ]:
-                    notes.append(
-                        ("B" if stable == "A" else "A")
-                        + " 组平均播放更高，但波动也更大，建议小范围复测。"
-                    )
-        if min(a["paired"], b["paired"]) >= 3:
-            gap = (b["rate"] - a["rate"]) * 100
-            notes.append(
-                "互动率基本持平。"
-                if abs(gap) < 0.005
-                else f"B 组互动率比 A 组{'高' if gap > 0 else '低'} {abs(gap):.2f} 个百分点。"
-            )
-        else:
-            notes.append("互动量有效样本不足，暂不判断互动表现。")
+        notes.append("互动量有效样本不足，暂不判断互动表现。")
     return dict(A=a, B=b, notes=notes, review=recommendation(rows, a, b))
 
 
@@ -192,6 +256,14 @@ def rows(c, uid):
             (uid,),
         )
     ]
+
+
+def published_time(value):
+    try:
+        dt = datetime.fromisoformat(value)
+        return dt.astimezone(db.CN).isoformat(timespec="minutes")[:16] if dt.tzinfo else ""
+    except (TypeError, ValueError, OverflowError):
+        return ""
 
 
 def works(c, user):
@@ -216,6 +288,7 @@ def works(c, user):
                 views=r["count"],
                 reference=str(r["aid"]) + "/" + r["object"],
                 observed=r["at"],
+                publishedAt=published_time(r["published"]),
                 window=snapshot_window(r["published"], r["at"]),
                 status="已发布",
             )

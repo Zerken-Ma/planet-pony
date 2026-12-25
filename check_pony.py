@@ -38,21 +38,55 @@ class Experiments(unittest.TestCase):
         with self.assertRaises(ValueError):
             sample(window="99")
 
-    def test_review_prefers_typical_works_not_outliers(self):
-        rows = [sample(g, n, account="pony", subject="clouds", angle=g,
-                       title=str(n), window="24")
-                for g, counts in (("A", [0, 10, 9000]), ("B", [18, 20, 22])) for n in counts]
+    def matched(self, differences):
+        records = []
+        for i, delta in enumerate(differences):
+            for g, n, hour in (("A", 100 + i, 10), ("B", 100 + i + delta, 11)):
+                records.append(sample(g, n, account="pony", subject="clouds", angle=g,
+                                      title=str(n), window="24", region="SG", followerBase=1000,
+                                      publishedAt=f"2026-04-{i + 1:02}T{hour}:00"))
+        return records
+
+    def test_review_uses_paired_evidence(self):
+        rows = self.matched([30] * 7 + [9000])
         review = lab.compare(rows)["review"]
         self.assertEqual(review["pick"], "B")
-        self.assertEqual([w["views"] for w in review["works"]], [10, 20])
-        for key, value in (("subject", "other"), ("account", "other"), ("region", "us"),
-                           ("window", "72"), ("angle", "new"), ("platform", "x"),
-                           ("status", "草稿"), ("views", None)):
-            with self.subTest(field=key):
+        evidence = review["evidence"]
+        self.assertEqual(evidence["p"], 2 / 256)
+        self.assertEqual((evidence["median"], evidence["low"], evidence["high"]), (30, 30, 9000))
+        self.assertEqual([w["views"] for w in review["works"]], [103, 133])
+        self.assertEqual(lab.compare(rows[::-1]), lab.compare(rows))
+        self.assertEqual(lab.compare(self.matched([-20] * 8))["review"]["pick"], "A")
+
+    def test_no_direction_when_confounded(self):
+        rows = self.matched([20] * 8)
+        for key, value in (("subject", "other"), ("account", "other"), ("region", "US"),
+                           ("region", ""), ("window", "72"), ("angle", "new"), ("platform", "x"),
+                           ("status", "草稿"), ("views", None), ("followerBase", None),
+                           ("followerBase", 1101), ("publishedAt", "2026-04-01T18:00"),
+                           ("publishedAt", "2026-04-04T10:10"), ("publishedAt", "2026-05-01T10:00"),
+                           ("publishedAt", "2026-04-01T11:00")):
+            with self.subTest(field=key, value=value):
                 changed = [{**rows[0], key: value}] + rows[1:]
                 self.assertFalse(lab.compare(changed)["review"]["pick"])
-        del rows[0]["window"]
-        self.assertFalse(lab.compare(rows)["review"]["pick"])
+        for key in ("publishedAt", "followerBase", "window"):
+            legacy = [{k: v for k, v in row.items() if k != key} for row in rows]
+            self.assertFalse(lab.compare(legacy)["review"]["pick"])
+
+    def test_small_unbalanced_and_negligible(self):
+        rows = self.matched([25] * 20)
+        uneven = [r for i, r in enumerate(rows) if i < 6 or r["variant"] == "B"]
+        for batch in (uneven, rows[:6], self.matched([1] * 15),
+                      self.matched([50] * 5 + [-50] * 3), self.matched([0] * 8)):
+            self.assertFalse(lab.compare(batch)["review"]["pick"])
+        tied = lab.compare(self.matched([0] * 8))["review"]["evidence"]
+        self.assertEqual((tied["nonzero"], tied["p"]), (0, 1))
+
+    def test_published_time_converted(self):
+        self.assertEqual(lab.published_time("2026-04-01T22:30:00Z"), "2026-04-02T06:30")
+        self.assertEqual(lab.published_time("2026-04-01T22:30:00"), "")
+        with self.assertRaises(ValueError):
+            sample(publishedAt="2026-02-30T15:12")
 
     def test_unknown_is_not_zero(self):
         stats = lab.summary([sample(count=0), sample(count=None),
@@ -74,8 +108,9 @@ class Experiments(unittest.TestCase):
     def test_stability_and_average(self):
         report = lab.compare([sample("A", n) for n in (10, 10, 10)]
                              + [sample("B", n) for n in (5, 10, 30)])
-        self.assertIn("A 组", report["notes"][0])
-        self.assertIn("B 组平均播放更高", report["notes"][1])
+        self.assertLess(report["A"]["cv"], report["B"]["cv"])
+        self.assertGreater(report["B"]["mean"], report["A"]["mean"])
+        self.assertFalse(report["review"]["pick"])
 
     def test_incomplete_and_invalid_fields(self):
         for obj in ({"variant": ""}, {"views": -1}, {"status": "待发布"},

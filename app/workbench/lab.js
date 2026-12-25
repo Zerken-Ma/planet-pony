@@ -42,7 +42,7 @@ const ponyLab = (() => {
         ${field("平台", '<select name="platform">'+options(Object.entries(names), filter.platform || "tiktok")+'</select>')}
         ${input("account", "账号", 100, "@账号")}
         ${input("subject", "题材", 64, "奇幻冒险")}
-        ${input("region", "地区（选填）", 48, "例如美国")}
+        ${input("region", "地区（配对前补齐）", 48, "例如新加坡")}
         ${input("A", "A 组 · 第一镜", 100, "信封飞出，镜头跟随小马跃起")}
         ${input("B", "B 组 · 第一镜", 100, "小马跃起，镜头拉远露出信封")}
         <small class="wide">只改前 2 秒。两条草稿会同步出现在发布协作中，不会自动发布。</small>
@@ -112,7 +112,9 @@ const ponyLab = (() => {
      row.status || (W.page === "lab" ? "已发布" : "草稿"),
    )}</select>`,
  )}
- ${input("scheduled", "发布时间（北京时间）", 16, 'type="datetime-local"')}
+ ${input("scheduled", "计划发布（北京时间）", 16, 'type="datetime-local"')}
+ ${input("publishedAt", "实际发布（北京时间）", 16, 'type="datetime-local"')}
+ ${metric("followerBase", "发布时账号粉丝数")}
  ${metric("views", "播放量")}${metric("interactions", "总互动量")}
  ${field("读数周期 · 自实际发布起", `<select name="window">${options([["","未确认 / 其他"], ...Object.entries(windows)], row.window || "")}</select>`)}
  ${field("关联授权素材", `<select name="material">${options([["", "暂不关联"], ...allAssets], row.material)}</select>`)}
@@ -133,8 +135,8 @@ const ponyLab = (() => {
         return;
       }
       const w = state.works[Number(e.target.value)];
-      fill(w, ["title", "platform", "account", "subject", "views", "status", "window"]);
-      if (ref !== w.reference) fill({}, ["interactions", "followers"]);
+      fill(w, ["title", "platform", "account", "subject", "views", "status", "window", "publishedAt"]);
+      if (ref !== w.reference) fill({}, ["interactions", "followers", "followerBase"]);
       ref = w.reference;
       $("pwOrigin").textContent = "播放快照 · " + w.observed + (w.window ? " · " + windows[w.window] : " · 周期未确认");
     };
@@ -142,7 +144,7 @@ const ponyLab = (() => {
       if (!e.target.value) return;
       const a = userAccounts[Number(e.target.value)];
       fill({ ...a, account: a.handle }, ["platform", "account", "subject"]);
-      if (ref) fill({}, ["window", "views", "interactions", "followers"]);
+      if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt", "followerBase"]);
       $("pwWork").value = "";
       ref = "";
       $("pwOrigin").textContent = "已选账号，手动填写作品指标。";
@@ -150,7 +152,7 @@ const ponyLab = (() => {
     for (const k of ["platform", "account"])
       el(k).oninput = () => {
         $("pwWork").value = "";
-        if (ref) fill({}, ["window", "views", "interactions", "followers"]);
+        if (ref) fill({}, ["window", "views", "interactions", "followers", "publishedAt", "followerBase"]);
         ref = "";
         $("pwOrigin").textContent = "账号变更，已取消作品快照关联。";
       };
@@ -189,7 +191,7 @@ const ponyLab = (() => {
   function list(rows, isLab) {
     if (!rows.length)
       return `<div class="ponyEmpty">${isLab ? "没有匹配的样本，试试调整筛选条件。" : "选择已通过审片的成片，或关联素材库中的视频，填写目标账号与文案。"}</div>`;
-    return `<div class="ponyTable"><table><thead><tr><th>${isLab ? "分组" : "状态"}</th><th>作品与题材</th><th>平台与账号</th><th>${isLab ? "播放 / 互动率" : "发布时间"}</th><th>操作</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(isLab ? r.variant + " · " + r.status : r.status)}</b></td><td>${esc(r.title)}<small>${esc([r.subject, !isLab && r.variant ? r.variant + " 组" : "", r.angle].filter(Boolean).join(" · "))}</small></td><td>${esc(names[r.platform])} · ${esc(r.account || "未指定")}<small>${esc(r.region)}</small></td><td>${isLab ? num(r.views) + " / " + percent(r.views && r.interactions != null ? r.interactions / r.views : null) + "<small>" + (windows[r.window] || "周期未确认") + "</small>" : esc(r.scheduled.replace("T", " ") || "未排期")}</td><td><div class="ponyActions">${button("edit", "编辑", r.id, "minor")}${!isLab && r.caption ? button("copy", "复制文案", r.id, "minor") : ""}${!isLab && r.material ? button("preview", "取片", r.id, "minor") + (state.shared ? button("share", "共享", r.id, "minor") : "") : ""}${button("remove", "删除", r.id, "minor")}</div></td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="ponyTable"><table><thead><tr><th>${isLab ? "分组" : "状态"}</th><th>作品与题材</th><th>平台与账号</th><th>${isLab ? "播放 / 互动率" : "计划发布"}</th><th>操作</th></tr></thead><tbody>${rows.map((r) => `<tr><td><b>${esc(isLab ? r.variant + " · " + r.status : r.status)}</b></td><td>${esc(r.title)}<small>${esc([r.subject, !isLab && r.variant ? r.variant + " 组" : "", r.angle].filter(Boolean).join(" · "))}</small></td><td>${esc(names[r.platform])} · ${esc(r.account || "未指定")}<small>${esc(r.region)}</small>${isLab && r.status === "已发布" ? `<small>${esc(r.publishedAt?.replace("T", " ") || "缺实际发布时间")} · ${r.followerBase == null ? "缺发布时粉丝数" : num(r.followerBase) + " 粉丝"}</small>` : ""}</td><td>${isLab ? num(r.views) + " / " + percent(r.views && r.interactions != null ? r.interactions / r.views : null) + "<small>" + (windows[r.window] || "周期未确认") + "</small>" : esc(r.scheduled.replace("T", " ") || "未排期")}</td><td><div class="ponyActions">${button("edit", "编辑", r.id, "minor")}${!isLab && r.caption ? button("copy", "复制文案", r.id, "minor") : ""}${!isLab && r.material ? button("preview", "取片", r.id, "minor") + (state.shared ? button("share", "共享", r.id, "minor") : "") : ""}${button("remove", "删除", r.id, "minor")}</div></td></tr>`).join("")}</tbody></table></div>`;
   }
   function picker(name, label, rows) {
     const values = unique(rows, name);
@@ -202,10 +204,17 @@ const ponyLab = (() => {
     return `<section class="ponyStat"><div class="pbar"><h2>${g} 组${label ? " · " + esc(label.slice(0, 30)) : ""}</h2><span>${r.n} 条有效播放样本</span></div><div class="ponyNumbers">${details("互动率", percent(r.rate))}${details("平均播放", num(r.mean))}${details("播放中位数", num(r.median))}${details("播放变异系数", percent(r.cv))}</div><small>有完整互动数据 · ${r.paired} 条</small></section>`;
   };
   function reviewCard(review) {
+    const e = review.evidence;
     return `<section class="ponyReview" aria-label="复盘建议">
-      <div class="pbar"><span>小马复盘 · ${review.pick ? "下一轮脚本" : "样本检查"}</span>
+      <div class="pbar"><span>小马复盘 · ${e ? e.pairs + " 对历史作品" : "样本检查"}</span>
       ${button("brief", "让小马写 A/B 脚本", "", "btn light")}</div>
       <h2>${esc(review.title)}</h2><p>${esc(review.action)}</p>
+      ${e ? `<small>每对播放差（B − A）中位数 ${num(e.median)} 次 · 95% 置信区间 [${num(e.low)}, ${num(e.high)}] 次</small>
+      <small>双侧符号检验 p ${e.p < 0.001 ? "&lt; 0.001" : "= " + e.p.toFixed(4)} · ${e.nonzero} 对非平局 · 实用门槛 ${e.threshold.toLocaleString("zh-CN")} 次</small>` : ""}
+      <details class="ponyMethod"><summary>如何配对和判断差异</summary>
+      <small>先统一平台、账号、题材、地区和读数周期。每组使用一种开场。按北京时间，在同一自然周、工作日或周末、同一 4 小时时段（从零点起）内，按发布时粉丝数、实际发布时间排序配对。粉丝数差距不得超过较小值的 10%。</small>
+      <small>全部样本匹配且至少 8 对时，计算配对差中位数的非参数置信区间。区间整体超过正或负实用门槛（10 次和 A 组播放中位数的 10% 取大），且双侧检验 p &lt; 0.05 时，才提出方向性复测假设。</small>
+      <small>区间与检验假设各对独立。平台分发、热点、账号增长阶段和反复筛选都可能影响结果，历史对比无法证明因果。</small></details>
       ${review.works.length ? `<div class="ponyExamples">${review.works.map(w =>
         `<div><b>${w.variant} · ${esc(w.title)}</b><span>${num(w.views)} 播放</span></div>`).join("")}</div>
         <small>各选一条接近本组中位数的作品，仅供参考。</small>` : ""}
@@ -237,9 +246,9 @@ const ponyLab = (() => {
     if (!node.isConnected) return;
     const a = r.overall;
     node.innerHTML = reviewCard(a.review) + `<div class="ponyPair">${renderStats("A", a.A, rows)}${renderStats("B", a.B, rows)}</div>
- <section class="ponyCard"><div class="pbar"><h2>样本解读</h2></div><p>${esc(a.review.pick ? a.notes.join("") : "当前仅展示样本统计，暂不推荐优先复测的脚本。")}</p>
- ${r.breakdown.length > 1 ? `<div class="ponyBreak">${r.breakdown.map((b) => `<p><b>${esc(names[b.platform])} · ${esc(b.region || "未标地区")}</b>　A ${percent(b.A.rate)} / B ${percent(b.B.rate)}　${esc(b.review.pick ? b.notes.join("") : b.review.title)}</p>`).join("")}</div>` : ""}
- <small>仅统计已发布内容。互动率按有完整互动数据的总互动量 ÷ 总播放量计算。变异系数为播放量样本标准差 ÷ 均值，越小越稳定。结果用于选题复盘，不代表因果或显著性。</small></section>
+ <section class="ponyCard"><div class="pbar"><h2>样本解读</h2></div><p>${esc(a.review.evidence ? a.notes.join("") : "当前仅展示各组样本统计。至少 8 对同条件作品后评估差异。")}</p>
+ ${r.breakdown.length > 1 ? `<div class="ponyBreak">${r.breakdown.map((b) => `<p><b>${esc(names[b.platform])} · ${esc(b.region || "未标地区")}</b>　A ${percent(b.A.rate)} / B ${percent(b.B.rate)}　${esc(b.review.title)}</p>`).join("")}</div>` : ""}
+ <small>仅统计已发布且有播放读数的作品。互动率按播放大于零且有互动读数的总互动量 ÷ 对应总播放量计算。变异系数为播放量样本标准差 ÷ 均值。两组各自的中位数之差可能与逐对相减后的中位数不同。</small></section>
  <section class="ponyCard"><h2>样本明细 · ${rows.length}</h2>${list(rows, true)}</section>`;
   }
   function release() {
@@ -288,7 +297,7 @@ const ponyLab = (() => {
       panelTitle(
         testing ? "A/B 实验室" : "发布协作",
         testing
-          ? "按题材、平台与地区复盘作品表现。"
+          ? "历史作品对比 · 按发布时段与账号规模配对，不自动分流。"
           : "成片归档、共享取片与发布准备。核对后请手动发布。",
         button("refresh", "刷新") + (testing ? button("plan", "设计 A/B 脚本") : "") +
           button(

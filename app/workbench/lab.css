@@ -229,8 +229,7 @@ dialog.ponyDialog {
   min-width: 0;
   padding: 20px 24px;
   color: white;
-  background: radial-gradient(ellipse at 90% 120%, #237d89, transparent 65%),
-              linear-gradient(120deg, #112e49, #1f5269);
+  background: #173b57;
   border: 1px solid #ffffff96;
   box-shadow: 0 8px 22px #112c4020;
   border-radius: 20px;
@@ -299,3 +298,6 @@ dialog.ponyDialog {
   min-width: 0;
   white-space: nowrap;
 }
+.ponyMethod { margin-top: 12px; font-size: 13px; color: #b9f5ef; }
+.ponyMethod summary { cursor: pointer; width: fit-content; }
+.ponyMethod small { margin-top: 7px; }
