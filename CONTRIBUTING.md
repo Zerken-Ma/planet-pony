@@ -1,0 +1,28 @@
+# 开发与验收
+
+## 代码入口
+
+- `app/workbench/run.py` 提供本机服务、会话与静态资源白名单。增加工作台脚本时需同时在 `home.html` 引用并在白名单登记。
+- `home.html` 是主入口，直接加载 `workspace.js`、`home.js`、`trends.js`、`guide.js` 及各功能脚本。按 defer 顺序执行。浏览器调试的是仓库原文件，不生成拼接副本。
+- `app/TD/web/static/index.html` 由视频工具的「分步处理」嵌入使用。与主工作台共用鉴权和文件访问规则。不要把它作为另一个独立工作台部署。
+- `metrics.py` 承担汇总口径，`business.py` 负责周期核对、修订与业务分派。脚本意图和分镜校验在 `storyboard.py`，助手会话与调度在 `agent.py`。实验记录、样本匹配和显式文件共享见 `lab.py`。
+
+## 验证
+
+Windows x64 上准备 Node.js 22、npm、Chrome，运行 `./verify.ps1`。它会校验桌面依赖、执行 Python 测试、检查 JS 语法、按锁安装浏览器测试依赖并构建桌面入口。首次准备和 npm 需要联网。测试只使用合成样本及回环接口，无需模型或采集密钥。
+
+- check_workspace.py 覆盖 HTTP 登录、请求校验、文件及成员隔离、静态资源、采集适配器、经营统计与助手。
+- check_local_admin.py 覆盖权限、归档、匿名反馈及手动备份恢复。
+- check_pony.py 覆盖实验记录、配对、观察窗口及素材协作。check_models.py 覆盖模型配置与协议。app/workbench/test_clock_reply.py 覆盖时间问答。
+- `npm test` 在临时目录开启服务，使用 Chrome 操作工作台和创建 A/B 草稿。使用 `node check_ui.cjs --screenshots` 以合成记录刷新说明截图。
+- 测试不代表第三方服务联调、视频画面质量、原生窗口或全平台适配已经验收。涉及收费接口的联调应单独申请并隔离样本。
+
+## 交付
+
+版本变更同时更新 VERSION、README、CHANGELOG 和导航。使用可独立审查的提交，保留测试和复现步骤，不收录真实工作目录、密钥、日志、原片或导出。开发分支随时可能变化。发布时从干净提交执行验证，再运行下列命令。
+
+```powershell
+.\app\TD\runtime\python\python.exe -B -X utf8 package_windows.py
+```
+
+打包读取 Git HEAD，加入经过校验的 Python、WebView2 文件和本机桌面构建。输出位于 dist，包含 ZIP 和 SHA256SUMS.txt。用 `Get-FileHash -Algorithm SHA256` 比对。交付后核对标签对应的提交及校验值，已发布标签不得移动。历史资源仍在旧提交中，只取最新版可使用 `git clone --depth 1 https://github.com/Zerken-Ma/planet-pony.git`。

@@ -1,34 +1,38 @@
 # PathPony · 寻径小马
 
-**Windows 10 / 11 x64　·　v2.2.0　·　[GPL-3.0-only](LICENSE)**
+**Windows 10 / 11 x64　·　v2.3.0　·　[GPL-3.0-only](LICENSE)**
 
-PathPony is a local-first short-video workspace for scripting, editing, release planning and comparing creative experiments. The Windows app currently uses a Chinese interface.
+PathPony is a local-first Windows workspace for short-video operations. Track account performance, plan AI storyboards, edit authorized clips, and compare historical posts. The interface is in Chinese.
 
-把同一条 AI 视频的两种开场放进一次实验。小马帮你整理分镜要求，发布后再用同一周期的作品数据，决定下一轮优先复测哪种脚本。
+寻径小马是面向短视频运营的本机工作台。你可以离线比较脚本，按需接入社交平台数据和自己的模型。发布协作保存草稿、成片与排期，最终由使用者在平台发布。
 
-[下载 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[快速试用](#快速试用)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[原项目](https://github.com/mzf-ui/planet-pony)
+[下载开发分支 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[开发和测试](CONTRIBUTING.md)
 
-![寻径小马 A/B 实验室，图片为本机演示数据](docs/lab.png)
+![寻径小马历史配对示例，使用虚构数据](docs/lab.png)
 
 ## 快速试用
 
-1. 解压后双击 **Start.cmd**。打开 **A/B 实验室 → 设计 A/B 脚本**，填写题材、账号和两种第一镜，例如「信封特写」和「小马跃过云海」。
-2. 点击 **创建两条草稿**，两条记录也会出现在 **发布协作**。点击 **让小马写 A/B 脚本** 会把两版分镜要求放进输入框。配置模型后，核对再发送。
-3. 实际发布后编辑样本，选择「已发布」，填入读数周期和播放量。同一账号、平台、题材、地区与周期下，每组至少三条有效样本，且各组开场方案明确时，小马会比较播放中位数并列出两条代表作品。草稿、记录和基础统计均可离线使用。
+1. 将源码 ZIP 完整解压到可写目录，双击 **Start.cmd**。首次准备会从 Python 官网下载固定版本的 Windows 嵌入式运行环境并校验 SHA-256。后续在本机使用。工作台从 127.0.0.1 的 18660 端口起查找空闲端口，运行时请保留命令行窗口。
+2. 无需平台账号或密钥。点 **离线试用 → 设计 A/B 脚本**，填写题材、账号、地区和两种开场，例如「信封特写」和「小马跃过云海」。点 **创建两条草稿**，在「发布协作」查看和编辑。点 **让小马写 A/B 脚本** 可将要求带入输入框，配置模型后自行发送。
+3. 也可用 **Desktop.cmd** 启动桌面窗口。首次启动额外从 NuGet 下载校验后的 WebView2 SDK 组件，使用系统 .NET Framework 4.x 编译器构建。需要已安装 WebView2 Runtime。构建输入和程序校验值不变时复用本机 EXE。缺少编译器或 WebView2 时可使用浏览器入口。
+4. 需要视频处理时，双击 **VideoTools.cmd** 确认下载 FFmpeg 和 ffprobe（约 114 MiB），完成后重新启动工作台。只安装到项目内，无需修改系统 PATH。也可以提前安装带 libx264 的 FFmpeg 并加入 PATH。视频工具不随源码分发。
 
-本项目延续星球小马 2.0.0，保留原版小马形象、换装和四季动态背景。旧版用户请先备份整个目录，再退出应用更新。共享目录仍沿用 `PlanetPony` 名称，以便读取旧版内容。桌面入口改为 `PathPony.exe`，请用 **Desktop.cmd** 重新生成。
+Windows 首次准备需要 PowerShell 5.1 和 curl.exe。若系统阻止下载的脚本，请先核实来源，遵循设备的执行策略。离线部署、依赖版本及校验方式见[运行组件](app/TD/LICENSE-第三方组件.md)。桌面程序目前没有代码签名。请保留原有目录备份，关闭应用后在独立目录解压新版，再按需迁移本机数据，不要把运行目录提交到 Git。
 
-## 开始使用
+## 各功能需要什么
 
-下载仓库 ZIP 并完整解压到可写目录，或用 Git 克隆。支持 Windows 10 / 11 x64，附带独立的 Python 运行环境。
+| 功能 | 所需服务或组件 |
+| --- | --- |
+| 离线录入、发布计划、查看已有记录、历史样本比较 | 首次准备好 Python 后即可使用 |
+| TikTok、Instagram、X 账号采集 | 本机所有者在「偏好设置 → 数据采集与授权链接」填写 TikHub Key。实际请求可能计费 |
+| YouTube 公开频道与作品 | 在同一处填写已启用 YouTube Data API v3 的 Google 项目密钥，消耗项目配额。新数据在频道视图单列 |
+| 跨平台授权链接下载 | 在当前成员的偏好设置填写 TikHub Key。只处理有权使用的链接 |
+| 本地视频优化、合成、审片 | FFmpeg 和 ffprobe，部分功能另需视觉模型 |
+| 小马对话、脚本、翻译、图片理解 | 自行配置兼容模型。视频关键帧需要 FFmpeg。可选的在线动作迁移另需 RunningHub 授权并上传素材 |
 
-- 双击 **Start.cmd** 在默认浏览器打开。服务只监听本机，默认从 18660 起尝试可用端口。使用期间保留命令行窗口。
-- 双击 **Desktop.cmd** 构建并打开桌面窗口。需要系统自带的 .NET Framework 4.x 编译器和 WebView2 Runtime。若组件缺失，可以使用浏览器入口。
-- 视频处理需要支持 libx264 的 FFmpeg 和 ffprobe。将两个程序放在 PATH 中，启动脚本会复制到本项目的运行目录。也可以自行放入 `app/TD/runtime/ffmpeg/`。详见[组件说明](app/TD/LICENSE-第三方组件.md)。
+登记公开主页后在「数据采集」选择平台、账号并核对费用。「保存密钥」仅在本机检查格式，不代表第三方已授权。采集失败或缺少有效记录时，缺项不补零。共享仅限显式配置的本地共享目录。本机成员和权限控制不提供跨设备账号同步。
 
-第一次使用可以先添加一条自己拍摄的视频，或直接在 A/B 实验室手动录入样本。这两种操作都无需模型密钥。
-
-![寻径小马初次启动的本机看板](docs/overview.png)
+![首次启动时的纯色工作台](docs/overview.png)
 
 ## 从选题到发布
 
@@ -40,7 +44,7 @@ PathPony is a local-first short-video workspace for scripting, editing, release 
 
 **仅限原创或已获授权的素材。拒绝将本工具用于视频搬运、侵权转载、冒充原创或规避平台审核。** 画面优化会另存文件，保留源视频。使用第三方服务时请核对授权、平台规则和费用。
 
-## A/B 实验室
+## A/B 实验室 · 历史作品对比
 
 例如比较「环境先行」与「人物先行」两种开场。为两组作品填写同一实验名，分别选择 A 和 B，把开场方式填入「方案特点」。尽量保持平台、地区、账号规模和发布后观察时长一致。可按平台、账号、地区、题材和周期筛选，再把汇总结果交给小马助手。摘要会先放进输入框，由你核对后发送。
 
@@ -49,7 +53,9 @@ PathPony is a local-first short-video workspace for scripting, editing, release 
 - 只统计已发布且有播放记录的样本。未知值留空，零播放单独计入。
 - 播放量同时展示均值、中位数和变异系数。变异系数为样本标准差除以均值，值越低代表相对波动越小。样本不足两条或均值为零时不计算。
 - 互动率为有完整记录且播放量大于零的样本总互动量除以对应总播放量。各组不足 3 条有效记录时，暂不比较该指标。
-- 结果用于描述已观察到的差异。工具不自动分配流量，未随机分组的数据无法证明因果关系。截图仅使用演示数据。
+- 两组须等量、各自使用一种不同开场，平台、账号、题材、地区和观察周期一致。按北京时间同一自然周、工作日或周末、从零点起同一 4 小时时段分层，在层内按发布时粉丝数和实际时间排序配对，粉丝基数差不得超过较小值的 10%。同一分钟重复、缺少播放、发布时间或基数会阻止推断。
+- 至少 8 对且全部匹配后，报告每对播放差 B − A 的中位数、非参数 95% 置信区间、双侧符号检验 p 值。检验排除平局，区间保留平局。区间整体超过正向或负向实用门槛（10 次与 A 组中位数的 10% 取较大值），且 p < 0.05 才提出方向性复测建议。
+- 8 对和实用门槛是产品默认值。推断假设各对独立。用户可筛选历史数据，同账号反复发布可能相关，热点、内容和分发变化也可能引入偏差。软件没有随机分流，观察结果无法证明因果。
 
 ## 接入模型
 
@@ -62,8 +68,8 @@ PathPony is a local-first short-video workspace for scripting, editing, release 
 
 | 类型 | 选择方式 |
 | --- | --- |
-| 海外服务 | OpenAI、[Google Gemini](https://ai.google.dev/gemini-api/docs/openai)、[Anthropic Claude](https://platform.claude.com/docs/en/api/openai-sdk)、OpenRouter。Gemini 和 Claude 使用各自的 OpenAI 兼容接口。 |
-| 国内服务 | DeepSeek、通义千问、Kimi、智谱 GLM、[MiniMax](https://platform.minimax.cn/docs/api-reference/text-openai-api)、火山方舟。方舟可填写推理接入点 ID。 |
+| 国际服务预设 | OpenAI、[Google Gemini](https://ai.google.dev/gemini-api/docs/openai)、[Anthropic Claude](https://platform.claude.com/docs/en/api/openai-sdk)、OpenRouter。Gemini 和 Claude 使用各自的 OpenAI 兼容接口。 |
+| 中国大陆服务预设 | DeepSeek、通义千问、Kimi、智谱 GLM、[MiniMax](https://platform.minimax.cn/docs/api-reference/text-openai-api)、火山方舟。方舟可填写推理接入点 ID。 |
 | 本机服务 | 先启动 [Ollama](https://docs.ollama.com/api/openai-compatibility) 或 [LM Studio](https://lmstudio.ai/docs/developer/openai-compat)，再选择对应预设。回环地址可以使用 HTTP，服务未启用鉴权时密钥可留空。 |
 | 自定义接口 | 填写兼容上述协议的 Base URL，例如 `https://example.org/v1`。远程接口需要 HTTPS 和 Bearer 密钥。仅支持专有协议的接口需要自备兼容网关。 |
 
@@ -100,18 +106,10 @@ $env:PONY_SHARED_DIR = 'D:\Shared\Videos'
 - 同一台设备可设置所有者密码、添加成员并限制可见范围。账号登记不收集社交平台登录密码和二次验证信息。
 - 运行数据保存在项目本机目录。更新前关闭应用并备份工作目录，尤其是 `app/TD/web/data/`、原片和导出文件。请勿把运行目录或个人配置提交到仓库。
 - 模型推理、联网检索和第三方采集会向相应服务发出请求，可能产生费用。发送前检查素材和数据的授权范围。
-- 修改工作台前端源文件后运行下面的第一条命令重新生成页面。后三条命令运行离线测试。
-
-```powershell
-.\app\TD\runtime\python\python.exe -B -X utf8 app/workbench/compose.py
-.\app\TD\runtime\python\python.exe -B -X utf8 check_pony.py
-.\app\TD\runtime\python\python.exe -B -X utf8 check_models.py
-.\app\TD\runtime\python\python.exe -B -X utf8 app/workbench/test_clock_reply.py
-```
-
+- 工作台直接加载独立脚本，前端无需生成步骤。提交前执行 `./verify.ps1`。更多说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可与来源
 
-本项目基于 [mzf-ui/planet-pony 2.0.0](https://github.com/mzf-ui/planet-pony/tree/955b6f1f562854a845eecc337ee21763a9d61b5d) 继续开发。此版本自有代码采用 **GNU General Public License v3.0 only**（SPDX 标识 `GPL-3.0-only`），详见 [LICENSE](LICENSE)。
+此仓库延续项目维护者另一账号的 [mzf-ui/planet-pony 2.0.0](https://github.com/mzf-ui/planet-pony/tree/955b6f1f562854a845eecc337ee21763a9d61b5d)。该历史快照未附项目级 LICENSE。维护者自 2.1.0 起在此分支选择 GNU General Public License v3.0 only（SPDX 标识 `GPL-3.0-only`），范围为维护者有权授权的项目代码，包括从原项目继承的自有代码。详见 [LICENSE](LICENSE)。本说明不更改历史仓库。
 
-随附的 Python、WebView2、PyNaCl 等第三方组件保留各自的许可与声明，见 [运行组件](app/TD/LICENSE-第三方组件.md)。代码许可不另行授予项目名称、角色形象或标识的商标使用权。
+第三方运行组件沿用各自条款，见[运行组件](app/TD/LICENSE-第三方组件.md)。代码许可不另行授予项目名称、角色形象或标识的商标使用权。
