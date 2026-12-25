@@ -121,7 +121,7 @@ def word(v):
         body='<w:r>'+prop+'<w:t xml:space="preserve">'+esc(label).replace('\n','</w:t><w:br/><w:t xml:space="preserve">')+'</w:t></w:r>'
         if link(val):body=f'<w:hyperlink r:id="rId{len(refs)}">'+body+'</w:hyperlink>'
         return '<w:p><w:pPr>'+('<w:keepNext/>' if style in (1,2) else '')+f'<w:spacing w:before="{190 if style==2 else 35}" w:after="85" w:line="295" w:lineRule="auto"/></w:pPr>'+body+'</w:p>'
-    parts=[para('星球小马  /  小马助手      '+v['created']+'  北京时间',3),para(v['title'],1),para(v['goal']),para('结论与建议',2),para(v['answer'])]
+    parts=[para('PathPony  /  小马助手      '+v['created']+'  北京时间',3),para(v['title'],1),para(v['goal']),para('结论与建议',2),para(v['answer'])]
     wide=any(len(t['columns'])>=6 for t in v['tables'])
     width=14800 if wide else 9820
     for table in v['tables']:

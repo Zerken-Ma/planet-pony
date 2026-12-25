@@ -1,4 +1,4 @@
-"""星球小马 门户私有 API（契约 §4）：/internal/v1。
+"""PathPony 门户私有 API（契约 §4）：/internal/v1。
 
 只允许回环调用，鉴权由 BFF 注入的 X-TK-Portal-Secret 承担；浏览器永远不直连本端口。
 所有返回均为契约字段裸对象，不暴露本机绝对路径、网关 Key 或上游日志原文。

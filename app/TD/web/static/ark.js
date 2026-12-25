@@ -8,7 +8,7 @@ const send=async (path,data,method=data===undefined?'GET':'POST')=>{
  if(data!==undefined) headers['Content-Type']=method==='PUT'?'application/octet-stream':'application/json';
  let r;
  try {r=await fetch('.'+path,{method,headers,cache:'no-store',body:method==='PUT'?data:JSON.stringify(data)});}
- catch{throw Error('无法连接星球小马，请检查本机启动窗口是否仍然打开。')}
+ catch{throw Error('无法连接PathPony，请检查本机启动窗口是否仍然打开。')}
  const v=await r.json().catch(()=>({}));
  if(!r.ok||(!v.ok&&!v.waiting)){
    const e=Error(r.status===403?'服务已重启，请刷新页面。':v.error||'本次请求失败，请稍后再试。');

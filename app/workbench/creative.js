@@ -604,7 +604,7 @@ async function crNodes(preferred=''){
      permitted();if(!await save())return;
      const data=await crAPI('boardExport',{id:doc.id,revision:doc.revision,api:cmd==='api'});
      if(!alive())return;
-     const a=document.createElement('a');a.download=cmd==='api'?'RunningHub-分镜配置.json':'星球小马-分镜单.json';
+     const a=document.createElement('a');a.download=cmd==='api'?'RunningHub-分镜配置.json':'PathPony-分镜单.json';
      a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);return
    }
    if(cmd==='film'||cmd==='rawfilm'){
@@ -1273,7 +1273,7 @@ async function crMotion(preferred='',target=''){
   if(cmd==='pick'||cmd==='import'){
    if(cmd==='import'){
     const j=activeJob(tasks.find(t=>t.task===id));
-    if(manual(j)&&!confirm('手动导入后，星球小马将停止本任务的取回重试。平台任务仍可能继续运行或计费。请确认选用同一任务的成片，限 512 MiB、180 秒。'))return
+    if(manual(j)&&!confirm('手动导入后，PathPony将停止本任务的取回重试。平台任务仍可能继续运行或计费。请确认选用同一任务的成片，限 512 MiB、180 秒。'))return
    }
    const f=q('#moFile');f.value='';f.multiple=id==='video'||id==='videos';
    f.accept=cmd==='import'||f.multiple?'.mp4,.mov,.m4v,.mkv,.webm,.avi':'image/jpeg,image/png,image/webp';

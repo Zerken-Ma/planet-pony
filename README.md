@@ -1,10 +1,22 @@
-# 星球小马
+# PathPony · 寻径小马
 
-一款运行在 Windows 本机的短视频内容工作台。把选题、素材、剪辑、审片、发布准备和效果复盘放在同一处。小马助手常驻右侧，随时可以接着当前任务讨论。
+**Windows 10 / 11 x64　·　v2.1.0　·　[GPL-3.0-only](LICENSE)**
 
-**产品持续迭代中，不定期发布功能更新与问题修复。** 查看[更新记录](CHANGELOG.md)。
+PathPony is a local-first short-video workspace for scripting, editing, release planning and comparing creative experiments. The Windows app currently uses a Chinese interface.
 
-![星球小马数据看板与小马助手](docs/overview.png)
+把同一条 AI 视频的两种开场放进一次实验。小马帮你整理分镜要求，发布后再用同一周期的作品数据，决定下一轮优先复测哪种脚本。
+
+[下载 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[快速试用](#快速试用)　·　[更新记录](CHANGELOG.md)　·　[原项目](https://github.com/mzf-ui/planet-pony)
+
+![寻径小马 A/B 实验室，图片为本机演示数据](docs/lab.png)
+
+## 快速试用
+
+1. 解压后双击 **Start.cmd**。打开 **A/B 实验室 → 设计 A/B 脚本**，填写题材、账号和两种第一镜，例如「信封特写」和「小马跃过云海」。
+2. 点击 **创建两条草稿**，两条记录也会出现在 **发布协作**。点击 **让小马写 A/B 脚本** 会把两版分镜要求放进输入框。配置模型后，核对再发送。
+3. 实际发布后编辑样本，选择「已发布」，填入读数周期和播放量。同一账号、平台、题材、地区与周期下，每组至少三条有效样本，且各组开场方案明确时，小马会比较播放中位数并列出两条代表作品。草稿、记录和基础统计均可离线使用。
+
+本项目延续星球小马 2.0.0，保留原版小马形象、换装和四季动态背景。旧版用户请先备份整个目录，再退出应用更新。共享目录仍沿用 `PlanetPony` 名称，以便读取旧版内容。桌面入口改为 `PathPony.exe`，请用 **Desktop.cmd** 重新生成。
 
 ## 开始使用
 
@@ -15,6 +27,8 @@
 - 视频处理需要支持 libx264 的 FFmpeg 和 ffprobe。将两个程序放在 PATH 中，启动脚本会复制到本项目的运行目录。也可以自行放入 `app/TD/runtime/ffmpeg/`。详见[组件说明](app/TD/LICENSE-第三方组件.md)。
 
 第一次使用可以先添加一条自己拍摄的视频，或直接在 A/B 实验室手动录入样本。这两种操作都无需模型密钥。
+
+![寻径小马初次启动的本机看板](docs/overview.png)
 
 ## 从选题到发布
 
@@ -28,9 +42,9 @@
 
 ## A/B 实验室
 
-例如比较「环境先行」与「人物先行」两种开场。为两组作品填写同一实验名，分别选择 A 和 B，把开场方式填入「方案特点」。尽量保持平台、地区、账号规模和发布后观察时长一致。可按平台、地区、题材筛选，再把汇总结果交给小马助手。摘要会先放进输入框，由你核对后发送。
+例如比较「环境先行」与「人物先行」两种开场。为两组作品填写同一实验名，分别选择 A 和 B，把开场方式填入「方案特点」。尽量保持平台、地区、账号规模和发布后观察时长一致。可按平台、账号、地区、题材和周期筛选，再把汇总结果交给小马助手。摘要会先放进输入框，由你核对后发送。
 
-![两组开场方式的对比，示例使用虚构数据](docs/lab.png)
+读数周期支持 24 小时、72 小时和 7 天。带入采集快照时，只在发布和采集时间均含时区，且读数落在达到相应时长后的首小时内时自动识别。其他情况保留为「未确认」。手动填写时请用真实观察时长，排期时间不参与换算。旧记录不会自动归入首日样本。
 
 - 只统计已发布且有播放记录的样本。未知值留空，零播放单独计入。
 - 播放量同时展示均值、中位数和变异系数。变异系数为样本标准差除以均值，值越低代表相对波动越小。样本不足两条或均值为零时不计算。
@@ -68,3 +82,10 @@ $env:PONY_SHARED_DIR = 'D:\Shared\Videos'
 .\app\TD\runtime\python\python.exe -B -X utf8 check_pony.py
 .\app\TD\runtime\python\python.exe -B -X utf8 app/workbench/test_clock_reply.py
 ```
+
+
+## 许可与来源
+
+本项目基于 [mzf-ui/planet-pony 2.0.0](https://github.com/mzf-ui/planet-pony/tree/955b6f1f562854a845eecc337ee21763a9d61b5d) 继续开发。此版本自有代码采用 **GNU General Public License v3.0 only**（SPDX 标识 `GPL-3.0-only`），详见 [LICENSE](LICENSE)。
+
+随附的 Python、WebView2、PyNaCl 等第三方组件保留各自的许可与声明，见 [运行组件](app/TD/LICENSE-第三方组件.md)。代码许可不另行授予项目名称、角色形象或标识的商标使用权。

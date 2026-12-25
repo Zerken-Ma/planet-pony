@@ -13,7 +13,7 @@ async function feedbackPage(){
  const n=W.version, result=await sdCall('feedback');
  if(!nowPage('feedback',n))return;
  sdState.feedback=result;
- $('page').innerHTML=panelTitle('吐槽建议','匿名投稿，帮助星球小马变得更好用。',sdButton('Refresh',I('sync',15)+' 刷新'))+
+ $('page').innerHTML=panelTitle('吐槽建议','匿名投稿，帮助PathPony变得更好用。',sdButton('Refresh',I('sync',15)+' 刷新'))+
  sdBlock('哪里不好用？还想增加什么功能？','<p class="sub">写下你在做什么、卡在哪一步、希望如何改进。请勿填写个人身份、账号或密钥。</p>'+
  '<textarea id="sdText" rows="4" maxlength="800" placeholder="例如，查看周榜时，我想直接看到上周的排名变化，以便找到需要跟进的账号。"></textarea>'+
  '<div class="bar"><small>'+(result.connected?'本机保存并加密投递到采集机，连接恢复后重试。':'本机留存，工作空间所有者可跟进处理。')+' 本机成员能查看内容和时间。</small><div class="fill"></div>'+sdButton('Submit','匿名提交',true)+'</div>')+
@@ -50,7 +50,7 @@ async function systemPage(){
  const body=$('sdBody');
  const work=r.work;
  if(sdState.tab==='work'){
-    body.innerHTML=sdBlock('工作量统计 '+(work.enabled?'· 已开启':'· 未开启'),'<p class="sub">仅记录接入星球小马的业务成果及手动补充的外部成果，开启前不回填。关闭后保留历史。</p>'+
+    body.innerHTML=sdBlock('工作量统计 '+(work.enabled?'· 已开启':'· 未开启'),'<p class="sub">仅记录接入PathPony的业务成果及手动补充的外部成果，开启前不回填。关闭后保留历史。</p>'+
        (boss()?sdButton('Enable',work.enabled?'关闭统计':'开启统计'):'')+
        (work.enabled?'<div class="sdFields">'+sdSelect('外部完成的工作','sdKind',['新增素材','完成视频','生成文案','审核通过','退回修改','处理异常','增加','移除','外部发布'].map(x=>[x,x]))+sdField('数量','sdQty','number',1)+sdField('简要说明','sdDetail')+sdButton('Record','确认补记',true)+'</div>':''))+
        (work.enabled?sdBlock('近 7 天成果',sdTable(['成员','类别','数量'],work.rows.map(x=>[esc(x.name),esc(x.kind),fn(x.qty)]))):'');return;
@@ -85,7 +85,7 @@ async function systemPage(){
     return systemAction('sdFind');
  }
  if(sdState.tab==='backup'){
-    body.innerHTML=sdBlock('本机加密备份','<p class="sub">星球小马运行时每日检查，间隔 7 天生成完整备份，其余日期保存相对完整基线变化的数据块。仅原 Windows 用户能解密。备份包括业务数据库、制作项目记录和本机可用的采集库，视频、外部附件、设备授权文件和程序包不包含在内。</p><div class="sdFields">'+
+    body.innerHTML=sdBlock('本机加密备份','<p class="sub">PathPony运行时每日检查，间隔 7 天生成完整备份，其余日期保存相对完整基线变化的数据块。仅原 Windows 用户能解密。备份包括业务数据库、制作项目记录和本机可用的采集库，视频、外部附件、设备授权文件和程序包不包含在内。</p><div class="sdFields">'+
          sdSelect('保留周期','sdDays',[14,28,60,90].map(d=>[d,d+' 天']),r.retention)+sdButton('Retention','保存周期')+sdButton('Backup','立即完整备份',true)+'</div><p class="sub">保留期内的增量所依赖的完整备份会一并保留。恢复前先核对影响范围，仅恢复至隔离目录。</p>')+
         sdBlock('恢复点',sdTable(['时间','类型','归档体积','操作'],r.backups.map((x,i)=>[x.kind==='无法解密'?esc(x.id):sdDate(x.at),esc(x.kind),(x.size/1048576).toFixed(2)+' MB',sdButton('Verify:'+i,'校验与预览')])));return;
  }
@@ -182,8 +182,8 @@ async function sdRelease(manual=false){
   if(!r.available){if(manual)alert(r.message);return}
   if(!manual&&(sdNotified===r.sha256||document.hidden||(typeof window.arkBusy==='function'&&window.arkBusy())))return;
   sdNotified=r.sha256;
-  if(confirm(r.message+'\n\n现在打开更新助手？请保存工作并正常退出星球小马，再点「备份并更新」。取消可稍后在系统管理中检查。')){
-   await sdCall('releaseLaunch',{confirm:r.sha256});flash('请关闭星球小马，在更新助手中继续。')
+  if(confirm(r.message+'\n\n现在打开更新助手？请保存工作并正常退出PathPony，再点「备份并更新」。取消可稍后在系统管理中检查。')){
+   await sdCall('releaseLaunch',{confirm:r.sha256});flash('请关闭PathPony，在更新助手中继续。')
   }
  }finally{sdChecking=false}
 }

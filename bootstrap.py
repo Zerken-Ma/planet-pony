@@ -19,7 +19,7 @@ def prepare():
             print('请安装 FFmpeg 并加入 PATH。缺少 '+tool+'，本地视频功能暂不可用。')
 def desktop():
     csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    exe = root / '星球小马.exe'
+    exe = root / 'PathPony.exe'
     subprocess.run([str(csc), '/nologo', '/codepage:65001', '/platform:x64', '/target:winexe', '/optimize+',
                     '/win32icon:' + str(wb / 'native/ark.ico'), '/out:' + str(exe),
                     '/r:' + str(app / 'Microsoft.Web.WebView2.Core.dll'),

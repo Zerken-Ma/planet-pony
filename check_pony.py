@@ -22,6 +22,38 @@ def sample(group="A", count=10, **values):
 
 
 class Experiments(unittest.TestCase):
+    def test_snapshot_uses_actual_elapsed_time(self):
+        start = "2026-04-03T22:00:00+08:00"
+        for end, expected in [
+            ("2026-04-04T13:59:59Z", ""),
+            ("2026-04-04T14:00:00Z", "24"),
+            ("2026-04-04T14:59:59Z", "24"),
+            ("2026-04-04T15:00:00Z", ""),
+            ("2026-04-06T14:00:00Z", "72"),
+            ("2026-04-10T14:00:00Z", "168"),
+            ("2026-04-04T22:00:00", ""),
+            (None, ""),
+        ]:
+            self.assertEqual(lab.snapshot_window(start, end), expected)
+        with self.assertRaises(ValueError):
+            sample(window="99")
+
+    def test_review_prefers_typical_works_not_outliers(self):
+        rows = [sample(g, n, account="pony", subject="clouds", angle=g,
+                       title=str(n), window="24")
+                for g, counts in (("A", [0, 10, 9000]), ("B", [18, 20, 22])) for n in counts]
+        review = lab.compare(rows)["review"]
+        self.assertEqual(review["pick"], "B")
+        self.assertEqual([w["views"] for w in review["works"]], [10, 20])
+        for key, value in (("subject", "other"), ("account", "other"), ("region", "us"),
+                           ("window", "72"), ("angle", "new"), ("platform", "x"),
+                           ("status", "草稿"), ("views", None)):
+            with self.subTest(field=key):
+                changed = [{**rows[0], key: value}] + rows[1:]
+                self.assertFalse(lab.compare(changed)["review"]["pick"])
+        del rows[0]["window"]
+        self.assertFalse(lab.compare(rows)["review"]["pick"])
+
     def test_unknown_is_not_zero(self):
         stats = lab.summary([sample(count=0), sample(count=None),
                              sample(count=30, status="草稿")])
@@ -98,6 +130,27 @@ class Workspace(unittest.TestCase):
         stats = self.call("compare", experiment="hook", region="east")
         self.assertEqual(stats["overall"]["B"]["n"], 0)
         self.assertEqual(len(stats["breakdown"]), 1)
+
+    def test_plan_creates_two_private_drafts_once(self):
+        plan = dict(title="Sky", subject="Clouds", platform="x", account="demo",
+                    experiment="Opening", A="clouds", B="letter")
+        with self.assertRaises(ValueError):
+            self.call("plan", **{**plan, "A": "letter"})
+        self.assertEqual(lab.rows(self.c, 1), [])
+        self.assertEqual(self.call("plan", **plan), "Opening")
+        with self.assertRaises(ValueError):
+            self.call("plan", **plan)
+        drafts = lab.rows(self.c, 1)
+        self.assertEqual(len(drafts), 2)
+        self.assertEqual({d["variant"]:d["angle"] for d in drafts}, {"A":"clouds","B":"letter"})
+        self.assertTrue(all(d["status"] == "草稿" and d["views"] is None for d in drafts))
+        self.assertEqual(lab.rows(self.c, 2), [])
+
+    def test_window_and_account_scope(self):
+        for window, account in (("24", "pony"), ("72", "pony"), ("24", "other"), ("", "pony")):
+            self.call("save", item=sample(window=window, account=account))
+        stats = self.call("compare", experiment="hook", account="pony", window="24")
+        self.assertEqual(stats["overall"]["A"]["n"], 1)
 
     def test_rights(self):
         with self.assertRaises(PermissionError):

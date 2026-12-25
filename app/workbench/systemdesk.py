@@ -382,7 +382,7 @@ def update(uid,d):
         with zipfile.ZipFile(f) as z:
             files=[x for x in z.infolist() if not x.is_dir()]
             if len(files)>15000 or sum(x.file_size for x in files)>2*1024**3:raise ValueError('安装包超出预期。')
-            required={'Ark/星球小马.exe','Ark/app/workbench/run.py','Ark/app/TD/runtime/python/python.exe'}
+            required={'Ark/PathPony.exe','Ark/app/workbench/run.py','Ark/app/TD/runtime/python/python.exe'}
             if not required.issubset(z.namelist()):raise ValueError('请选择桌面发行包。')
             for x in files:
                 parts=x.filename.split('/')
@@ -391,7 +391,7 @@ def update(uid,d):
             if d.get('confirm')!=digest:return dict(files=len(files),sha=digest)
             sid=backup(True,uid)
             base=a.ROOT.parent.parent.parent
-            dest=base/('星球小马升级-'+digest[:14])
+            dest=base/('PathPony升级-'+digest[:14])
             if dest.exists():raise ValueError('此版本已准备，请检查同级目录。')
             with tempfile.TemporaryDirectory(dir=base) as folder:
                 for x in files:

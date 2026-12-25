@@ -16,6 +16,21 @@ import creative
 PLATFORMS = ("tiktok", "instagram", "youtube", "x")
 STATUS = ("草稿", "待发布", "已发布")
 GROUPS = ("A", "B")
+WINDOWS = {"24": "24 小时", "72": "72 小时", "168": "7 天"}
+
+
+def snapshot_window(published, observed):
+    """Only classify a reading in the first hour after a milestone."""
+    try:
+        start, end = (datetime.fromisoformat(value) for value in (published, observed))
+        if start.tzinfo is None or end.tzinfo is None:
+            return ""
+        hours = (end - start).total_seconds() // 3600
+        return next((key for key in WINDOWS if hours == int(key)), "")
+    except (TypeError, ValueError, OverflowError):
+        return ""
+
+
 FIELDS = dict(
     title=128,
     platform=16,
@@ -30,6 +45,7 @@ FIELDS = dict(
     material=64,
     reference=160,
     angle=100,
+    window=3,
 )
 
 
@@ -51,6 +67,8 @@ def clean(data):
     if item["experiment"] or item["variant"]:
         if not item["experiment"] or item["variant"] not in GROUPS:
             raise ValueError("实验名和分组需要同时填写")
+    if item["window"] and item["window"] not in WINDOWS:
+        raise ValueError("请选择有效的观察周期")
     if item["scheduled"]:
         try:
             item["scheduled"] = datetime.strptime(
@@ -89,6 +107,44 @@ def summary(rows):
     )
 
 
+def recommendation(rows, a, b):
+    """Guard the next script experiment against uneven timing and mixed cohorts."""
+    valid = [r for r in rows if r["status"] == "已发布" and r["views"] is not None]
+    def wait(title, action):
+        return dict(title=title, action=action, pick="", works=[])
+
+    if len({r.get("window") or "" for r in valid}) > 1 or any(
+        not r.get("window") for r in valid
+    ):
+        return wait("先统一观察周期", "筛选同一周期，或编辑样本补录实际读数周期。累计播放不能当作首日播放。")
+    for key, label in (("platform", "平台"), ("account", "账号"), ("subject", "题材"), ("region", "地区")):
+        values = {r.get(key, "") for r in valid}
+        if len(values) > 1:
+            return wait("先按" + label + "拆开看", "用上方筛选选定同一" + label + "，避免把不同受众的表现混在一起。")
+        if values == {""} and key in ("account", "subject"):
+            return wait("先补充" + label, "编辑样本，补齐" + label + "后再比较两种脚本。")
+    if min(a["n"], b["n"]) < 3:
+        gaps = [f"{g} 组还缺 {3-n} 条" for g, n in (("A", a["n"]), ("B", b["n"])) if n < 3]
+        return wait("再积累一些样本", "，".join(gaps) + "。用同一账号、题材和观察周期，每轮只换一个变量。")
+    angles = [{r["angle"] for r in valid if r["variant"] == g} for g in GROUPS]
+    if any(len(values) != 1 or "" in values for values in angles) or angles[0] == angles[1]:
+        return wait("明确两组的脚本差异", "在「方案特点」中填写开场方式。同组保持一致，A、B 两组各用一种。")
+    if a["median"] == b["median"]:
+        return wait("两组播放中位数相同", "保留两种脚本，下一轮只调整第一秒字幕，再比较同周期播放。")
+    pick = "A" if a["median"] > b["median"] else "B"
+    diff = abs(a["median"] - b["median"])
+    examples = []
+    for g, stats in zip(GROUPS, (a, b)):
+        example = min((r for r in valid if r["variant"] == g),
+                      key=lambda r: (abs(r["views"] - stats["median"]), r["title"]))
+        examples.append({k: example[k] for k in ("variant", "title", "angle", "views")})
+    return dict(
+        title=f"{pick} 组播放中位数高 {diff:,.1f} 次".replace(".0 次", " 次"),
+        action=f"优先复测「{examples[GROUPS.index(pick)]['angle']}」。保留角色、场景和结尾，只改前 2 秒，发布满 {WINDOWS[valid[0]['window']]}后回看。",
+        pick=pick, works=examples,
+    )
+
+
 def compare(rows):
     a, b = [summary([r for r in rows if r["variant"] == g]) for g in GROUPS]
     notes = []
@@ -117,7 +173,7 @@ def compare(rows):
             )
         else:
             notes.append("互动量有效样本不足，暂不判断互动表现。")
-    return dict(A=a, B=b, notes=notes)
+    return dict(A=a, B=b, notes=notes, review=recommendation(rows, a, b))
 
 
 def schema(c):
@@ -160,6 +216,7 @@ def works(c, user):
                 views=r["count"],
                 reference=str(r["aid"]) + "/" + r["object"],
                 observed=r["at"],
+                window=snapshot_window(r["published"], r["at"]),
                 status="已发布",
             )
         )
@@ -243,6 +300,31 @@ def dispatch(u, data, space):
                 finished=finished,
                 shared=bool(os.getenv("PONY_SHARED_DIR")),
             )
+    if op == "plan":
+        experiment = data.get("experiment")
+        if not isinstance(experiment, str) or not experiment.strip():
+            raise ValueError("请填写本轮实验名称")
+        items = []
+        for variant in GROUPS:
+            item = clean(dict(
+                title=data.get("title"), experiment=experiment,
+                platform=data.get("platform"), account=data.get("account", ""),
+                subject=data.get("subject"), region=data.get("region", ""),
+                variant=variant, status="草稿", angle=data.get(variant),
+            ))
+            if not item["angle"] or not item["account"] or not item["subject"]:
+                raise ValueError("请填写账号、题材和两种脚本开场")
+            items.append(item)
+        if items[0]["angle"] == items[1]["angle"]:
+            raise ValueError("请给 A、B 两组设置不同的开场")
+        with db.connection(True) as c:
+            if any(r["experiment"] == items[0]["experiment"] for r in rows(c, uid)):
+                raise ValueError("已有同名实验，请换一个名称或直接录入样本")
+            c.executemany(
+                "INSERT INTO pony_editions VALUES(?,?,1,?,?)",
+                [(secrets.token_hex(12), uid, db.pack(item), db.stamp()) for item in items],
+            )
+        return items[0]["experiment"]
     if op == "compare":
         with db.connection() as c:
             subset = [
@@ -251,8 +333,8 @@ def dispatch(u, data, space):
                 if r["experiment"]
                 and r["experiment"] == data.get("experiment")
                 and all(
-                    not data.get(k) or r[k] == data[k]
-                    for k in ("platform", "region", "subject")
+                    not data.get(k) or r.get(k, "") == data[k]
+                    for k in ("platform", "region", "subject", "window", "account")
                 )
             ]
         if not subset:

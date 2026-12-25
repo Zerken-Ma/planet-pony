@@ -86,7 +86,7 @@ def board_result(ctx,package):
     if f.get('principal'):tags.append('负责人 '+clean(f['principal']))
     if f.get('aid') and r['accounts']:tags.append('@'+clean(r['accounts'][0]['handle']))
     if f.get('owner'):tags.append('按分配成员筛选')
-    ctx.sources.append('星球小马看板 · '+' · '.join(tags)+' · '+period+' 北京时间 · 版本 '+r['version'])
+    ctx.sources.append('PathPony看板 · '+' · '.join(tags)+' · '+period+' 北京时间 · 版本 '+r['version'])
     initial=overall.get('initial_accounts',0);counted=overall.get('counted_accounts',m+initial)
     line=f"{market} · {period}，总净涨粉 {pretty(overall['net'],True)}，计入 {counted}/{n} 个账号。"
     if 'initial_accounts' in overall:
@@ -223,7 +223,7 @@ def series_result(ctx,rows):
     ctx.tables.append(tab('业务'+unit+'趋势','日期|涨粉可比账号|总净涨粉|存量净涨|新进贡献|其中首次入账|可比作品|新增播放',[[x['day'],x.get('comparable_accounts'),x.get('net'),x.get('natural_net',x.get('net')),x.get('initial_growth'),x.get('initial_followers'),x.get('comparable_posts'),x.get('added_views')] for x in rows]))
     line=f'近 {len(rows)} 个业务{unit}中，涨粉有 '+str(sum(x.get('net') is not None for x in rows))+' 期有记录，播放有 '+str(sum(x.get('added_views') is not None for x in rows))+' 期可比。'
     ctx.lines.append(line)
-    if rows:ctx.sources.append('星球小马趋势 · '+rows[0]['day']+' 至 '+rows[-1]['day']+'，缺采不补零。')
+    if rows:ctx.sources.append('PathPony趋势 · '+rows[0]['day']+' 至 '+rows[-1]['day']+'，缺采不补零。')
     return line
 
 

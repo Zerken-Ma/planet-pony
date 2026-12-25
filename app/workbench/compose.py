@@ -8,7 +8,7 @@ def sub(s,l,r,x):
     a=s.index(l);b=s.index(r,a+len(l))
     return s[:a]+x+s[b:]
 s=read('ark.html')
-s=s.replace("style-src 'self'","style-src 'self' 'unsafe-inline'").replace('星球小马 · 视频轻微优化','星球小马 · 运营工作台')
+s=s.replace("style-src 'self'","style-src 'self' 'unsafe-inline'").replace('PathPony · 视频轻微优化','PathPony · 运营工作台')
 s=s.replace('</head>','''<link rel="stylesheet" href="./home.css">
 <script src="./theme.js" defer></script><script src="./home.js" defer></script>
 <script src="./desk.js" defer></script><script src="./studio.js" defer></script>
@@ -16,7 +16,7 @@ s=s.replace('</head>','''<link rel="stylesheet" href="./home.css">
 </head>''').replace('src="./ark.js"','src="./desktop.js"')
 s=sub(s,'<div class="shell">','<header class="head">','''<div id="login">正在打开工作空间…</div>
 <div class="shell" id="shell" hidden>
-<nav class="rail" id="nav" aria-label="星球小马导航"></nav>
+<nav class="rail" id="nav" aria-label="PathPony导航"></nav>
 <main id="page"></main>
 <main id="work" hidden>
 ''')
@@ -28,7 +28,7 @@ s=sub(s,'<div class="talk"','<div class="ask">','''<div class="talk" id="talk"><
 s=s.replace('data-go="tutorial"','data-w="tour"').replace('发送时会将对话和当前文案交给所选模型。','<span id="privacy">仅在发送时将问题和当前范围的摘要交给所选模型。</span>')
 s=s.replace('<dialog id="panel">','''
 <div id="guide" hidden></div><dialog id="panel">''')
-s=s.replace('星球小马　','星球小马　').replace('<div id="warning"', '''<div id="tdRoutes" role="group" aria-label="视频工具 功能"></div>
+s=s.replace('PathPony　','PathPony　').replace('<div id="warning"', '''<div id="tdRoutes" role="group" aria-label="视频工具 功能"></div>
 <iframe title="视频工具 分步处理工具" id="advancedTD" hidden></iframe>
 <div id="warning"''')
 s=s.replace('<button class="minor" data-w="tour">重看教程</button>','''<div class="netBar"><label id="netTools" title="自动识别时效问题，也可以指定只搜索公开信息，或关闭外网" hidden>
@@ -88,7 +88,7 @@ replace_control(" if(row&&!tr)void translate",''' if(f?.video_only&&!row){
 replace_control('<div class="bar"><a href="./index.html">分步处理与更多选项', '''<div class="sub"><button class="minor" type="button" data-go="checkSaved" id="checkSaved">验证已保存的连接</button>　仅请求模型文字和账户状态，不上传视频或业务记录。<div aria-live="polite" id="checkResult"></div></div>
  <div class="bar"><a href="./index.html">分步处理与更多选项''')
 replace_control(" case 'save':await saveSettings();break;"," case 'checkSaved':await verifyChannels();break;case 'save':await saveSettings();break;")
-replace_control("r.status===403?'服务已重启，请刷新页面。':v.error", "r.status===403?(v.error||'登录已失效，请重新进入星球小马。'):v.error")
+replace_control("r.status===403?'服务已重启，请刷新页面。':v.error", "r.status===403?(v.error||'登录已失效，请重新进入PathPony。'):v.error")
 
 
 
@@ -156,7 +156,7 @@ write('desktop.js',js+'\n'+(here/'people.js').read_text(encoding='utf8')+'\n'+(h
 
 # Keep the product navigation and consent notice when rebuilding.
 entry=Path(__file__).resolve().parent/'home.html'
-page=entry.read_text(encoding='utf8').replace('星球小马　·　画面优化、视频理解与文案','仅限原创或已授权素材。拒绝用于视频搬运、侵权转载或规避平台审核。')
+page=entry.read_text(encoding='utf8').replace('PathPony　·　画面优化、视频理解与文案','仅限原创或已授权素材。拒绝用于视频搬运、侵权转载或规避平台审核。')
 if './lab.js' not in page:
     page=page.replace('</head>','<link rel="stylesheet" href="./lab.css"><script defer src="./lab.js"></script></head>')
 entry.write_text(page,encoding='utf8')

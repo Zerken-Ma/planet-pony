@@ -23,8 +23,8 @@ const flags={rejected_zero:'归零已拒绝',unconfirmed_zero:'归零待确认',
 const reason=x=>x.reason||x.flags?.map(k=>flags[k]||k).join('、')||(x.first?.partial?'月内首条有效观测起算':[x.first,x.last].some(v=>v?.observed)?'按同日实采还原':[x.first,x.last].some(v=>v?.approx)?'含同日非准点实采':'有完整记录');
 function nav(){
  const row=(k,icon,t)=>wbtn('page:'+k,I(icon,20)+`<span>${t}</span>`,W.page===k?'on':'',false,t);
- $('nav').innerHTML=`<div class="identity"><img src="./ark.svg" alt=""><span>星球小马</span>${wbtn('compact',I('panel',16),'',false,'折叠导航')}</div>
- <div class="arkTeam"><span>星球小马</span><small title="产品持续迭代中，不定期发布功能更新与问题修复。">持续迭代 · 不定期更新</small></div><div class="railTitle">运营</div>${row('board','board','数据看板')}${!W.me.summaryOnly?row('biz','chart','经营分析'):''}${canTD()?row('capture','db','数据采集')+row('analysis','trend','每日分析')+row('lab','chart','A/B 实验室'):''}${row('people','users','账号管理')}
+ $('nav').innerHTML=`<div class="identity"><img src="./ark.svg" alt=""><span>PathPony</span>${wbtn('compact',I('panel',16),'',false,'折叠导航')}</div>
+ <div class="arkTeam"><span>PathPony</span><small title="产品持续迭代中，不定期发布功能更新与问题修复。">寻径小马 · 2.1.0</small></div><div class="railTitle">运营</div>${row('board','board','数据看板')}${!W.me.summaryOnly?row('biz','chart','经营分析'):''}${canTD()?row('capture','db','数据采集')+row('analysis','trend','每日分析')+row('lab','chart','A/B 实验室'):''}${row('people','users','账号管理')}
  ${canTD()?`<div class="railTitle">内容工具</div>${row('radar','globe','选题雷达')}${row('materials','folder','素材库')+row('release','clap','发布协作')}${row('td','magic','视频轻微优化')}${row('studio','clap','精细化制作')}`:''}
  ${row('feedback','bulb','吐槽建议')}${canTD()?row('systemdesk','shield','系统管理'):''}<div class="fill"></div><button type="button" id="landscape" title="四季风景设置" aria-label="四季风景设置">${I("spark",19)}<span>四季风景</span></button><button id="restore" data-w="showAI" title="打开小马助手" aria-label="打开小马助手"><img src="./pony.webp" alt=""><span>小马助手</span></button>${wbtn('tour',I('help',19)+'<span>新手教程</span>','',false,'新手教程')}
  ${boss()?row('members','users','成员管理'):''}${canTD()?wbtn('settings',I('set')+'<span>偏好设置</span>','',false,'偏好设置'):''}
@@ -116,7 +116,7 @@ function welcome(){
  $('aiStatus').removeAttribute('title');
  $('privacy').textContent=td?'发送时会将问题和当前文案交给所选模型。':'发送时会将问题和当前范围的摘要、部分明细交给所选模型。';
  $('ask').placeholder=td?'想怎么改这条文案？':'和小马聊聊…';
- $('greeting').innerHTML=`<div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>你好，我是小马</b><p>${!canTD()?'这里可以查看星球小马教程。':td?'我能写分镜脚本，也能帮你改文案、想剪法。':'我能查运营数据、分析作品，也能帮你写分镜脚本。'}</p></div></div>`;
+ $('greeting').innerHTML=`<div class="hello"><img src="./pony.webp" alt="小马"><div class="speech"><b>你好，我是小马</b><p>${!canTD()?'这里可以查看PathPony教程。':td?'我能写分镜脚本，也能帮你改文案、想剪法。':'我能查运营数据、分析作品，也能帮你写分镜脚本。'}</p></div></div>`;
  if(!canTD()){
     $('aiStatus').textContent='只读成员';
     $('ask').placeholder='只读成员';$('ask').disabled=true;
@@ -716,13 +716,13 @@ function boardHTML(){
  const gap=g.historical_accounts&&!bzCounted(g)?(!left&&!right?'缺期初和期末':!left?'缺期初记录':!right?'缺期末记录':'没有可比账号'):'';
  const tip=gap?gap:g.historical_accounts===0?'暂无账号':bzCounted(g)<g.historical_accounts?'部分计入':'查看范围';
  const filters=`<div class="seg" id="periods">${[['day','日'],['week','周'],['month','月']].map(([k,n])=>wbtn('period:'+k,n,k===f.kind?'on':'')).join('')}</div>${wbtn('filters',I('filter')+'筛选'+(f.principal||f.aid?' · 已选':''),'btn light')}${wbtn('refreshBoard',I('sync'),'btn light',false,'刷新数据')}`;
- const text=f.kind==='latest'?'最近两次星球小马实采':f.kind==='week'?'周三至周三':f.kind==='month'?'两月末周三之间':'北京时间';
+ const text=f.kind==='latest'?'最近两次PathPony实采':f.kind==='week'?'周三至周三':f.kind==='month'?'两月末周三之间':'北京时间';
  $('page').innerHTML=panelTitle('数据看板',`${brief(v.start)} — ${brief(v.end)}　·　${text}`,filters)+`<div class="pTabs" id="platformTabs">${['',...platforms].map((k,i)=>wbtn('platform:'+k,(k?plat(i-1):I('globe',16))+(brands[i-1]||'全部平台'),f.platform===k?'active':'')).join('')}<div class="fill"></div>${bizTrendSelector(f)}${boss()&&W.me.historical?wbtn('ledger','历史库','minor'):''}${wbtn('issues',`<i class="lightDot"></i>${tip}${I('chev',14)}`,'toFeed')}</div>
  ${f.platform==='youtube'?officialPanel()+'<div class="bar sub">以下为历史采集口径，未合并上方官方数据。</div>':''}
  ${!f.platform&&!W.me.summaryOnly?'<div class="bar sub">YouTube 新采数据按频道展示，不计入跨平台合计。'+wbtn('platform:youtube','查看官方数据 →','minor')+'</div>':''}
  <div id="keywordStrip"  aria-label="近期热词" class="card">正在读取近期热词…</div>
  ${bizHeadline(v)}<div id="boardMetrics" role="group" aria-label="本期核心指标"><div id="tiles" class="kpis"></div>${v.kind==='latest'?inventoryCards(g):bizCards(g)}</div>${monthlySource(v)}<div class="visuals"><section id="curve" class="card graph"></section><section id="viewsCurve" class="card graph"></section></div>
- <section class="card ranks" id="ranks">${ranking()}</section><section class="card ranks" id="workRanks">${workRanking()}</section><section class="card ranks" id="accountPlays">${ranking(2)}</section><div class="sourceBar"><span>${v.source?(v.feed?.mode==='team'?'已登记账号 · 团队采集同步':v.feed?.mode==='live'?'已登记账号 · 本机采集库直连':'已登记账号 · 历史副本与星球小马采集'):'星球小马采集'} · ${v.version.slice(-8)} ${g.approx_accounts||g.approx_posts?' · 含非准点实采':''}${g.observed_accounts?' · 含实采还原':''}${g.rejected_zero?' · 已拦截 '+g.rejected_zero+' 个账号归零':''}</span>${v.kind!=='latest'?wbtn('bzExcel','完整 Excel','minor'):''}${wbtn('export',I('download',15)+'导出明细','minor')}</div>`;
+ <section class="card ranks" id="ranks">${ranking()}</section><section class="card ranks" id="workRanks">${workRanking()}</section><section class="card ranks" id="accountPlays">${ranking(2)}</section><div class="sourceBar"><span>${v.source?(v.feed?.mode==='team'?'已登记账号 · 团队采集同步':v.feed?.mode==='live'?'已登记账号 · 本机采集库直连':'已登记账号 · 历史副本与PathPony采集'):'PathPony采集'} · ${v.version.slice(-8)} ${g.approx_accounts||g.approx_posts?' · 含非准点实采':''}${g.observed_accounts?' · 含实采还原':''}${g.rejected_zero?' · 已拦截 '+g.rejected_zero+' 个账号归零':''}</span>${v.kind!=='latest'?wbtn('bzExcel','完整 Excel','minor'):''}${wbtn('export',I('download',15)+'导出明细','minor')}</div>`;
  if(f.platform==='youtube')void showOfficial(f.aid||0);
  if(!g.historical_accounts||(!bzCounted(g)&&!g.comparable_posts)){
   $('tiles').insertAdjacentHTML('beforebegin',`<div class="warn bar">${!g.historical_accounts?'当前没有可见账号':f.kind==='latest'?'需要两次可比实采记录，点数据采集查看各批原值。':'本期缺少可比的首尾记录。可查看逐日明细或另选周期。'}${boss()?wbtn('page:'+(g.historical_accounts?'capture':'people'),g.historical_accounts?'查看采集':'登记账号','minor'):''}</div>`)
@@ -767,7 +767,7 @@ function exportData(missing){
  const row=(r,m,metric)=>lines.push([v.version,v.start,v.end,r.platform,r.handle,r.display_name,r.profile_url,r.url,r.owner,m,r.platform_post_id,r.title,r.first?.[metric],r.last?.[metric],r.delta,r.reason||reason(r),r.first?.captured_at,r.last?.captured_at,r.first?.source_row_id||r.first?.id,r.last?.source_row_id||r.last?.id,r.stock,r.stock_at,!!r.prior,r.published_at,r.new,r.basis,r.subject,r.raw_tags?.join(' '),r.h24?.views,r.d7?.views,v.period_status,r.gap?.fans,r.gap?.fanNote,r.gap?.play,r.gap?.playNote,r.shared_count,r.initial_followers,r.initial_at,r.initial_followers!=null?r.natural_delta:null,metric==='followers'&&r.initial_followers==null?r.delta:null,r.publication_note||r.publication_source]);
  for(const r of v.accounts)if(!missing||r.delta==null)row(r,'粉丝','followers');
  for(const r of v.works)if(!missing||r.delta==null&&!r.flags.includes('aged'))row(r,'播放','views');
- downloadText(`星球小马-${missing?'缺项':'明细'}-${v.version}.csv`,lines.map(line=>line.map(safe).join(',')).join('\r\n'),'text/csv');
+ downloadText(`PathPony-${missing?'缺项':'明细'}-${v.version}.csv`,lines.map(line=>line.map(safe).join(',')).join('\r\n'),'text/csv');
 }
 async function gotoPage(k){
  if(ui.submitting)return;
@@ -886,7 +886,7 @@ function tutorialTasks(){
  '在采集机打开「数据采集」，找到团队同步状态和「设备授权」。','逐一核实申请人、计算机名和设备编号，确认无误后再审批。','请对方联网检查最近同步时间和可见范围。设备变动时复查授权列表。'
  ],'设备授权与本机成员权限分开管理。撤销可阻止后续同步，已下载的历史副本仍可能留在设备上。','capture','#teamNet');
  if(admin){
- add('团队协作','db','查回执并定向补采','数据采集 / 星球小马采集记录 / 查看回执',[
+ add('团队协作','db','查回执并定向补采','数据采集 / PathPony采集记录 / 查看回执',[
  '先看采集计划和执行记录，确认同一批任务是否仍在运行。','打开对应批次的「查看回执」，展开原因与轮次，核对采样时间、粉丝和作品有效数。','仍有失败或缺项时，使用可用的「只补采缺项」，核对范围后再确认。完成后回看回执。'
  ],'TikHub 请求可能计费。补采保留真实采样时间，不会把旧时点的数据凭空补齐。','capture','#beginCapture');
  add('团队协作','table','核对调用和账单','选题雷达 / 用量与费用',[
@@ -1150,7 +1150,7 @@ async function syncMe(){
  W.me=await workAPI('init');
  if(W.me.login){
    $('shell').hidden=true;$('login').hidden=false;
-   $('login').innerHTML=`<section class="card"><div class="identity"><img src="./ark.svg" alt="">登录星球小马</div><label>成员名<input id="loginName" autocomplete="username"></label><label>密码<input type="password" id="loginPass" autocomplete="current-password"></label>${wbtn('login','进入工作空间','btn primary')}</section>`;
+   $('login').innerHTML=`<section class="card"><div class="identity"><img src="./ark.svg" alt="">登录PathPony</div><label>成员名<input id="loginName" autocomplete="username"></label><label>密码<input type="password" id="loginPass" autocomplete="current-password"></label>${wbtn('login','进入工作空间','btn primary')}</section>`;
    return false
  }
  return true;

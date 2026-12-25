@@ -42,7 +42,7 @@ def init():
         """)
         c.execute('BEGIN IMMEDIATE')
         for run in rows(c,'select * from runs where ended=0'):
-            finish(c,run,'interrupted','星球小马上次退出时任务尚未完成。已停止自动执行，请核对记录后再试。',{})
+            finish(c,run,'interrupted','PathPony上次退出时任务尚未完成。已停止自动执行，请核对记录后再试。',{})
 
 def scope(u):
     if u['role']=='owner':return None

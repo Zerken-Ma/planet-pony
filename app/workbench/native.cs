@@ -12,9 +12,9 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-[assembly: AssemblyTitle("星球小马")]
+[assembly: AssemblyTitle("PathPony")]
 [assembly: AssemblyDescription("四平台运营与视频工作台")]
-[assembly: AssemblyProduct("星球小马")]
+[assembly: AssemblyProduct("PathPony")]
 [assembly: AssemblyVersion("3.0.0.0")]
 [assembly: AssemblyFileVersion("3.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
@@ -42,7 +42,7 @@ namespace ArkDesktop {
       try {Launch(signal);}finally{first.ReleaseMutex();}
      }
     }
-   } catch(Exception ex){MessageBox.Show("无法启动星球小马。请完整解压程序并确认文件夹可写。\n"+ex.GetType().Name,"星球小马",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+   } catch(Exception ex){MessageBox.Show("无法启动PathPony。请完整解压程序并确认文件夹可写。\n"+ex.GetType().Name,"PathPony",MessageBoxButtons.OK,MessageBoxIcon.Error);}
   }
   [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
   static void Launch(EventWaitHandle activate){Application.Run(new Workspace(activate));}
@@ -82,20 +82,20 @@ namespace ArkDesktop {
   int downloads;
   [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr w);
   public Workspace(EventWaitHandle activateSignal){
-   signal=activateSignal;Text="星球小马 · 运营工作台";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+   signal=activateSignal;Text="PathPony · 运营工作台";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
    BackColor=Color.FromArgb(222,243,244);MinimumSize=new Size(900,580);
    var bounds=Screen.PrimaryScreen.WorkingArea;
    Size=new Size(Math.Min(1540,bounds.Width),Math.Min(980,bounds.Height));
    StartPosition=FormStartPosition.CenterScreen;WindowState=FormWindowState.Maximized;
-   state.Text="星球小马正在打开本机工作空间…";state.Font=new Font("Microsoft YaHei UI",14);
+   state.Text="PathPony正在打开本机工作空间…";state.Font=new Font("Microsoft YaHei UI",14);
    state.TextAlign=ContentAlignment.MiddleCenter;state.ForeColor=Color.FromArgb(19,59,76);
    state.Dock=DockStyle.Fill;view.Dock=DockStyle.Fill;view.Visible=false;
    Controls.Add(view);Controls.Add(state);state.BringToFront();
    tray.Icon=Icon;
-   tray.Text="星球小马 · 双击打开，右键退出";
+   tray.Text="PathPony · 双击打开，右键退出";
    tray.ContextMenuStrip=trayMenu;
-   trayMenu.Items.Add("打开星球小马",null,delegate{RestoreWorkspace();});
-   trayMenu.Items.Add("退出星球小马",null,delegate{
+   trayMenu.Items.Add("打开PathPony",null,delegate{RestoreWorkspace();});
+   trayMenu.Items.Add("退出PathPony",null,delegate{
     if(closing)return;
     RestoreWorkspace();
     Close(); // Run the same pending work and unsaved changes checks as the title bar.
@@ -192,7 +192,7 @@ namespace ArkDesktop {
     start.EnvironmentVariables["TK_DEDUP_NO_BROWSER"]="1";start.EnvironmentVariables["PYTHONUTF8"]="1";
     start.EnvironmentVariables["PATH"]=Path.Combine(Entry.Lib,@"TD\runtime\ffmpeg")+";"+Environment.GetEnvironmentVariable("PATH");
     worker=new Process{StartInfo=start,EnableRaisingEvents=true};
-    worker.Exited+=delegate{if(IsHandleCreated&&!closing)try{BeginInvoke(new Action(()=>Failure("本机服务已停止。请退出星球小马后重新打开。")));}catch{}};
+    worker.Exited+=delegate{if(IsHandleCreated&&!closing)try{BeginInvoke(new Action(()=>Failure("本机服务已停止。请退出PathPony后重新打开。")));}catch{}};
     var live=new TaskCompletionSource<string>();
     worker.OutputDataReceived+=delegate(object sender,DataReceivedEventArgs e){
      if(e.Data==null)return;
@@ -219,7 +219,7 @@ namespace ArkDesktop {
       if(Local(e.Uri)){web.Navigate(e.Uri);return;}
       if(!e.IsUserInitiated||!Local(web.Source)||!PublicLink(e.Uri))return;
       try{Process.Start(new ProcessStartInfo(e.Uri){UseShellExecute=true});}
-      catch{MessageBox.Show(this,"请先在 Windows 设置默认浏览器，再重新打开链接。","星球小马");}};
+      catch{MessageBox.Show(this,"请先在 Windows 设置默认浏览器，再重新打开链接。","PathPony");}};
     web.DownloadStarting+=delegate(object sender,CoreWebView2DownloadStartingEventArgs e){
      var operation=e.DownloadOperation;
      if(!Local(operation.Uri)&&!operation.Uri.StartsWith("blob:"+origin+"/",StringComparison.Ordinal)){e.Cancel=true;return;}
@@ -227,15 +227,15 @@ namespace ArkDesktop {
      operation.StateChanged+=delegate{if(operation.State!=CoreWebView2DownloadState.InProgress)downloads=Math.Max(0,downloads-1);};
     };
     web.NavigationCompleted+=delegate(object sender,CoreWebView2NavigationCompletedEventArgs e){
-     if(!e.IsSuccess){Failure("星球小马窗口加载失败，请关闭并重新打开。");return;}
+     if(!e.IsSuccess){Failure("PathPony窗口加载失败，请关闭并重新打开。");return;}
      state.Visible=false;view.Visible=true;view.BringToFront();view.Focus();ready=true;
     };
     web.ProcessFailed+=delegate(object sender,CoreWebView2ProcessFailedEventArgs e){
-     if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)Failure("界面进程已退出。请重新打开星球小马。");
+     if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)Failure("界面进程已退出。请重新打开PathPony。");
     };
     web.Navigate(url);
-   }catch(WebView2RuntimeNotFoundException){Failure("本机缺少 Microsoft Edge WebView2 运行时。请安装后重新启动星球小马。");}
-    catch(Exception ex){Failure("星球小马启动失败，请确认解压目录完整并可写。\n"+ex.GetType().Name+" · "+ex.HResult.ToString("X"));}
+   }catch(WebView2RuntimeNotFoundException){Failure("本机缺少 Microsoft Edge WebView2 运行时。请安装后重新启动PathPony。");}
+    catch(Exception ex){Failure("PathPony启动失败，请确认解压目录完整并可写。\n"+ex.GetType().Name+" · "+ex.HResult.ToString("X"));}
   }
   async Task<bool> CheckWorker(){
    try {
@@ -258,7 +258,7 @@ namespace ArkDesktop {
     if(await Task.WhenAny(check,Task.Delay(1600))==check)busy=busy||await check=="true";else busy=true;
     if(await Task.WhenAny(status,Task.Delay(1600))==status)busy=busy||await status;else busy=true;
    }catch{busy=true;}
-   if(busy && MessageBox.Show(this,"仍有任务在处理或修改尚未保存。退出会中断处理，确定退出？","退出星球小马",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){closing=false;return;}
+   if(busy && MessageBox.Show(this,"仍有任务在处理或修改尚未保存。退出会中断处理，确定退出？","退出PathPony",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){closing=false;return;}
    allow=true;BeginInvoke(new Action(Close));
   }
  }

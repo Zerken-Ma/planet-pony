@@ -206,7 +206,7 @@ function rdConfig(p){
  popup('rdConfig','采集与费用设置','<div class="rdForm"><p>采集机运行时每 5 分钟检查一次。时点容差 ±3 小时，优先用历史实采。重抓结果单独保存，供管理员核验。</p>'+
  inputs.map(([k,v])=>'<label><input type="checkbox" id="rd_'+k+'" '+(p[k]?'checked':'')+'>'+v+'</label>').join('')+
  numbers.map(([k,v])=>'<label>'+v+'<input type="number" min="0" step="any" id="rd_'+k+'" value="'+esc(String(p[k]??''))+'" placeholder="未设置"></label>').join('')+
- '<p>YouTube 使用采集机 Google 项目配额，不计入 TikHub 费用。每日费用保护只约束 TikHub 重抓、定时补采、对标和搜索。单价留空不估价，未配置预算不提醒。并发仅影响星球小马本机采集，不改变外部定时任务。</p>'+rdBtn('Save','保存设置',true)+'</div>');
+ '<p>YouTube 使用采集机 Google 项目配额，不计入 TikHub 费用。每日费用保护只约束 TikHub 重抓、定时补采、对标和搜索。单价留空不估价，未配置预算不提醒。并发仅影响PathPony本机采集，不改变外部定时任务。</p>'+rdBtn('Save','保存设置',true)+'</div>');
 }
 async function radarAction(v){
  const [k,arg]=v.slice(2).split(':'),i=Number(arg);
@@ -239,7 +239,7 @@ async function radarAction(v){
  if(k==='Filter'){rdRefresh();return}
  if(k==='Unit'){
   const v=await workAPI('radar',{action:'unit',filters:W.filters});
-  return popup('rdUnit','看板档期 · 采集成本',kv('窗口',brief(v.start)+' — '+brief(v.end))+kv('可比且有请求记录的账号',fn(v.accounts))+kv('请求 / 估算 / 未定价',v.count+' / '+v.estimated+' / '+v.missing)+kv('已核对或估算的总费用',rdUSD(v.cost))+kv('单账号',rdUSD(v.account))+kv('千次新增播放（'+fn(v.views)+' 次）',rdUSD(v.kviews))+kv('每净增粉丝（'+sign(v.net)+' 人）',rdUSD(v.fan))+'<p>取当前看板的周期、平台、负责人和账号范围。仅按窗口内发起的星球小马采集、异常重抓、时点查询核算，不包含独立采集机原流程和制作费用。未定价、分母缺失或非正时留空。</p>');
+  return popup('rdUnit','看板档期 · 采集成本',kv('窗口',brief(v.start)+' — '+brief(v.end))+kv('可比且有请求记录的账号',fn(v.accounts))+kv('请求 / 估算 / 未定价',v.count+' / '+v.estimated+' / '+v.missing)+kv('已核对或估算的总费用',rdUSD(v.cost))+kv('单账号',rdUSD(v.account))+kv('千次新增播放（'+fn(v.views)+' 次）',rdUSD(v.kviews))+kv('每净增粉丝（'+sign(v.net)+' 人）',rdUSD(v.fan))+'<p>取当前看板的周期、平台、负责人和账号范围。仅按窗口内发起的PathPony采集、异常重抓、时点查询核算，不包含独立采集机原流程和制作费用。未定价、分母缺失或非正时留空。</p>');
  }
  if(k==='Config')return rdConfig(RD.cost.plan);
  if(k==='Search'){

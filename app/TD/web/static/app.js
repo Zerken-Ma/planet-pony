@@ -1067,7 +1067,7 @@ async function runBatchCopy() {
   };
 
   paths.forEach(function (path) { setCopyNote(path, '排队中', ''); });
-  setBatchNote('已提交 ' + State.batchCopy.total + ' 条，切换页面仍会继续，请保持星球小马运行', '');
+  setBatchNote('已提交 ' + State.batchCopy.total + ' 条，切换页面仍会继续，请保持PathPony运行', '');
   notice('批量已提交：' + State.batchCopy.total + ' 条，后端排队执行', 'ok');
   updateCopyButtons();
   renderCopyButtons();
@@ -1567,7 +1567,7 @@ function setCopyStatus(text, kind) {
   el.copyStatus.classList.toggle('hidden', !value);
 }
 
-// 星球小马与分步处理共用当前成员的个人设置。
+// PathPony与分步处理共用当前成员的个人设置。
 function openSettings() {
   if(embedded){parent.applyAction('settings');return}
   location.href='./#td';

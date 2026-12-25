@@ -79,7 +79,7 @@ async function keywordsLoad(open=false){
 }
 function keywordDialog(){
  const v=W.keywords,last=v.last,groups=keywordGroups();
- const status=(v.registered?'每日 08:00 · 后台采集':'每日 08:00 · 星球小马运行时采集')+(v.changed?' · 授权变化，使用公开来源':v.enabled?' · TikHub 已授权':' · 公开来源');
+ const status=(v.registered?'每日 08:00 · 后台采集':'每日 08:00 · PathPony运行时采集')+(v.changed?' · 授权变化，使用公开来源':v.enabled?' · TikHub 已授权':' · 公开来源');
  const plan=W.me.collector?`<div class="bar"><b>${status}</b><div class="fill"></div>${!v.ready?wbtn('keywordSettings','配置 TikHub','minor'):wbtn('keywordRequest:once',last?.phase==='running'?'采集中':v.used?'重新采集':'立即采集','btn light',last?.phase==='running')}${v.ready&&(!v.enabled||v.changed)?wbtn('keywordRequest:enable',v.changed?'重新授权':'授权每日 TikHub','btn primary'):''}${v.enabled?wbtn('keywordRequest:disable','停用 TikHub','minor'):''}</div>`:'';
  const phase=last&&({done:'完成',partial:'部分完成',running:'正在采集',interrupted:'已中断',failed:'未取得有效结果',waiting:'尚未收到完成结果'})[last.phase];
  const dates=last?`<p class="sub">${last.manual?'手动':'每日'}批次启动于 ${esc(keywordTime(last.at)||last.day)} · ${esc(phase||'待核对')}${W.me.collector&&Number.isFinite(last.requests)?' · TikHub '+last.requests+' 次':''}${last.errors?.length?'<br>'+esc(last.errors.join('　')):''}</p>`:'';
@@ -112,7 +112,7 @@ async function keywordAction(k,a){
    if(member!==W.me?.user?.id)return;
    W.keyTicket=(W.keyTicket||0)+1;W.keywords=data;keywordLine();
    if(ui.dialog==='keywordConfirm'&&$('panel').open)keywordDialog();
-   if(W.keywords.enabled&&!W.keywords.background)flash('Windows 计划未能注册。请保持星球小马运行，或当天打开补采。');
+   if(W.keywords.enabled&&!W.keywords.background)flash('Windows 计划未能注册。请保持PathPony运行，或当天打开补采。');
    if(op.action!=='disable')setTimeout(()=>keywordsPoll(true),1500);
  }
 }

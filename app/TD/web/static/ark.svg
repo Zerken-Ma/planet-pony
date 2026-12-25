@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144" role="img" aria-label="星球小马">
-<title>星球小马</title>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144" role="img" aria-label="PathPony">
+<title>PathPony</title>
 <defs>
  <linearGradient id="sky" x1=".32" y1=".05" x2=".75" y2="1"><stop stop-color="#eaf8ff"/><stop offset=".65" stop-color="#b3ebf5"/><stop offset="1" stop-color="#70cfc8"/></linearGradient>
  <clipPath id="portrait"><path d="M0 0H144V144H31V108H0Z"/></clipPath>

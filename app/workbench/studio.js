@@ -102,7 +102,7 @@ async function studioAction(k,a,edited=null){
    if(W.dirty)throw Error('请先保存修改并重新合成。');
    W.edit=await workAPI('studio/review',{id:d.id,revision:d.revision,approve:k==='st_approve'});return editorUI()
  }
- if(k==='st_text')return downloadText('星球小马-文案.txt',[$('stCaption').value,$('stTr').value].join('\r\n\r\n'));
+ if(k==='st_text')return downloadText('PathPony-文案.txt',[$('stCaption').value,$('stTr').value].join('\r\n\r\n'));
  if(['st_in','st_out','st_split'].includes(k)&&W.rendered)throw Error('请先切换回原片。');
  if(k==='st_in'||k==='st_out'){$(k==='st_in'?'cutIn':'cutOut').value=player.currentTime.toFixed(3);W.dirty=true;return}
  getEdits();const s=d.shots[W.shot];

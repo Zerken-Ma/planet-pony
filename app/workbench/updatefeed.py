@@ -125,8 +125,8 @@ def dispatch(d):
         pending=getattr(sys.modules['__main__'],'pending',None)
         if pending and pending():raise ValueError('还有任务进行中，请完成后再更新。')
         root=a.ROOT.parents[1]
-        if not (root/'星球小马.exe').is_file():raise ValueError('请在正式安装目录更新。')
-        tool=a.DATA/('星球小马更新-'+info['version']+'.exe')
+        if not (root/'PathPony.exe').is_file():raise ValueError('请在正式安装目录更新。')
+        tool=a.DATA/('PathPony更新-'+info['version']+'.exe')
         teamsync.atomic(tool,exe)
         if digest(tool.read_bytes())!=info['sha256']:raise ValueError('落盘校验失败。')
         subprocess.Popen([str(tool),str(root)],cwd=root,shell=False)

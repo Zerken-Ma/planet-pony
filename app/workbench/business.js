@@ -115,7 +115,7 @@ function bizFull(title,rows,k,mode){
 const bzStages=['新建','测试','稳定运营','扩量','暂停'],bzLevels=['观察中','稳定','表现提升','建议复核'],bzStates=['正常','待核对','登录异常','展示异常','已确认违规','已确认封禁'];
 function bzCSV(rows){
  const field=v=>'"'+(typeof v==='string'&&/^\s*[=+@-]/.test(v)?"'":'')+String(v??'').replace(/"/g,'""')+'"';
- downloadText('星球小马经营明细.csv',rows.map(row=>row.map(field).join(',')).join('\r\n'),'text/csv');
+ downloadText('PathPony经营明细.csv',rows.map(row=>row.map(field).join(',')).join('\r\n'),'text/csv');
  void workAPI('systemdesk',{action:'export',kind:'经营分析'}).catch(()=>{})
 }
 const bzTabs={owners:'负责人',accounts:'账号',posts:'作品与爆款',content:'题材标签',platforms:'平台',compare:'环比与对比',health:'数据健康',goals:'目标',tasks:'行动跟进',history:'结算与修订'};
@@ -291,7 +291,7 @@ async function businessAction(v){
  case 'bzNotice':{
  if(bzStore('notice'))bzStore('notice',false);
  else{
- if(!('Notification' in window)||await Notification.requestPermission()!=='granted')throw Error('桌面通知不可用，请检查系统权限。星球小马内仍会提示。');
+ if(!('Notification' in window)||await Notification.requestPermission()!=='granted')throw Error('桌面通知不可用，请检查系统权限。PathPony内仍会提示。');
  bzStore('notice',true)
  }
  return bzHealth()}
@@ -326,7 +326,7 @@ async function businessAction(v){
  case 'bzExcel':{
  const data=await bzApi('excel',{version:r.version});const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
- a.download='星球小马经营核对-'+r.version+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return}
+ a.download='PathPony经营核对-'+r.version+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return}
  case 'bzGroup':{
  const field={owners:'owner',platforms:'platform',content:'subject'}[s.tab],x=b[s.tab==='content'?'subjects':s.tab][i];
  if(!field)return bzDetailAccount(x.id);
@@ -483,7 +483,7 @@ async function bzSignal(){
  try{
  const x=await bzApi('signal',{filter:{}});
  if(!x||W.me?.user?.id!==uid||x.closed===bzStore('lastSignal'))return;
- const title=x.urgent?'星球小马 · 采集异常需要核查':'星球小马 · 采集结果待核对';
+ const title=x.urgent?'PathPony · 采集异常需要核查':'PathPony · 采集结果待核对';
  const body='失败 '+x.failures+' 个，部分成功 '+x.partials+' 个，拦截异常归零 '+x.rejected+' 个。请在数据采集查看回执。';
  bzStore('lastSignal',x.closed);
  if(x.urgent){

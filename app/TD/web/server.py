@@ -720,7 +720,7 @@ class Handler(BaseHTTPRequestHandler):
             elif payload is None:
                 result = public_settings()
             elif path == "/api/copy/settings":
-                raise CopyError("请在星球小马个人设置中统一管理模型。",409)
+                raise CopyError("请在PathPony个人设置中统一管理模型。",409)
             elif path == "/api/copy/test":
                 result = test_provider(payload.get("id"))
             elif path == "/api/copy/rewrite":

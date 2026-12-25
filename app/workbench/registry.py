@@ -63,7 +63,7 @@ def schema(c):
     # Previous versions inserted local registrations straight into the roster.
     if not c.execute("select 1 from prefs where name='registry.v1'").fetchone():
         c.execute("""insert or ignore into registrations(aid,name,platform,homepage,principal,subject,launched,initial,origin,changed)
-          select r.id,coalesce(nullif(r.label,''),r.handle),r.platform,'',coalesce(m.name,''),'','','','星球小马',r.created from roster r
+          select r.id,coalesce(nullif(r.label,''),r.handle),r.platform,'',coalesce(m.name,''),'','','','PathPony',r.created from roster r
           left join members m on m.id=r.handler where r.legacy is null""")
         c.execute("insert into prefs values('registry.v1','true')")
 
@@ -161,7 +161,7 @@ def put(c,d,*,source=None):
     if rid:
         c.execute('update registrations set '+','.join(k+'=?' for k in rec)+',revision=revision+1 where id=?',(*rec.values(),rid))
     else:
-        rec.update(origin='飞书登记' if source else '星球小马',source_id=source)
+        rec.update(origin='飞书登记' if source else 'PathPony',source_id=source)
         rid=c.execute('insert into registrations('+','.join(rec)+') values('+','.join('?' for k in rec)+')',tuple(rec.values())).lastrowid
     return {'id':rid,'aid':aid,'issue':issue,'modified':1}
 

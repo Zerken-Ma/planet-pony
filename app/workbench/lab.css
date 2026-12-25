@@ -225,3 +225,77 @@ dialog.ponyDialog {
 #ponyStats{display:grid;gap:15px;min-width:0}
 
 .ponyStat h2{overflow-wrap:anywhere;max-width:70%}
+.ponyReview {
+  min-width: 0;
+  padding: 20px 24px;
+  color: white;
+  background: radial-gradient(ellipse at 90% 120%, #237d89, transparent 65%),
+              linear-gradient(120deg, #112e49, #1f5269);
+  border: 1px solid #ffffff96;
+  box-shadow: 0 8px 22px #112c4020;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.ponyReview .pbar span {
+  font-size: 13px;
+  color: #a0f0df;
+  font-weight: 700;
+}
+#ponyBody .ponyReview h2 {
+  font-size: clamp(20px, 1.65vw, 27px);
+  margin: 8px 0;
+  color: white;
+}
+#ponyBody .ponyReview p { color: #effaff; margin: 4px 0 10px; }
+#ponyBody .ponyReview small { color: #c9e3ee; }
+.ponyReview .btn.light { background: #d1fff1; color: #114e51; border: 0; }
+.ponyReview .btn.light:hover { background: white; }
+.ponyExamples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+  margin: 16px 0 8px;
+}
+.ponyExamples div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff16;
+  border: 1px solid #ffffff30;
+  font-size: 14px;
+}
+.ponyExamples span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#ponyBody > .ponyFilter { padding: 14px 18px; }
+.ponyTable .ponyActions { gap: 4px; }
+
+#shell #analysisTab {
+  writing-mode: horizontal-tb;
+  padding: 8px 4px;
+  width: 39px;
+  border: 1px solid #ffffffed;
+  background: #f6fffff2;
+  color: #135a60;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+#shell #analysisTab img { width: 28px; height: 36px; object-fit: contain; display: block; margin: 0 auto 4px; }
+#shell #analysisTab:hover { background: white; box-shadow: 0 4px 18px #10506840; }
+#shell.compact #nav .arkTeam { display: none; }
+@media (max-width:1260px) {
+  #shell { --rail: 68px; }
+  #shell #nav .arkTeam { display: none; }
+}
+#shell #analysisTab:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  white-space: nowrap;
+}

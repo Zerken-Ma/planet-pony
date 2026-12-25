@@ -27,7 +27,7 @@ def review(u):
         return recent
     except OSError:return False
 def open_ark():
-    exe=desk.home()/'星球小马.exe'
+    exe=desk.home()/'PathPony.exe'
     if not exe.is_file():raise FileNotFoundError()
     net.atomic(a.DATA/'join-review',b'open')
     subprocess.Popen([str(exe)],cwd=str(exe.parent),close_fds=True,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -97,23 +97,23 @@ class Monitor:
             self.snooze(d.row);d.finish();self.write('online');return
         if cmd=='open' and d.restricted:
             try:open_ark()
-            except OSError:d.send('retry\t暂时无法打开星球小马，请稍后重试。');return
+            except OSError:d.send('retry\t暂时无法打开PathPony，请稍后重试。');return
             for row in self.rows:self.snooze(row)
             d.finish();self.write('online');return
         if cmd not in ('add','refuse') or d.restricted:return
         u=owner()
-        if not u:d.finish('登录状态已变化，请在星球小马内重新确认。');return
+        if not u:d.finish('登录状态已变化，请在PathPony内重新确认。');return
         item=d.row
         try:
             net.dispatch(u,dict(action=cmd,id=item['id'][:20],ticket=item['ticket'][:24],confirmed=True),authorize=owner)
         except PermissionError:
-            d.finish('登录状态已变化，请在星球小马内重新确认。');return
+            d.finish('登录状态已变化，请在PathPony内重新确认。');return
         except ValueError as e:
             if '已失效' in str(e):d.finish('申请已处理或已失效。')
             else:d.send('retry\t未能确认处理结果，请核对网络后重试，或在「设备授权」中查看。')
             return
         except Exception:
-            d.send('retry\t处理未完成，请在星球小马的「数据采集」中核对。');return
+            d.send('retry\t处理未完成，请在PathPony的「数据采集」中核对。');return
         self.rows=[x for x in self.rows if fingerprint(x)!=d.key]
         self.snooze(item);self.record['handled']=a.stamp()
         if cmd=='add':

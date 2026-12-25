@@ -987,7 +987,7 @@ def export(r):
     tab('异常与缺失','账号|作品|原因|粉丝诊断|粉丝证据|近两天作品表现|作品证据',[[x['handle'],x.get('title'),x['reason'],*[(x.get('gap') or {}).get(k) for k in ('fans','fanNote','play','playNote')]] for x in r['accounts']+r['works'] if x['flags'] and 'aged' not in x['flags']])
     tab('标签','话题|关联作品|累计播放|新作爆款率',[[t,len(ws),total(w.get('stock') for w in ws),summary([],ws)['hit']] for t,ws in topics(r).items()])
     table('账号变动',r.get('moves',[]),'at kind label value sampled','时间|变动|账号|粉丝|观测时间')
-    doc=dict(created=a.stamp(),title='星球小马经营明细',goal='复核当前授权与筛选范围内的汇总及明细',answer='期末回溯30天内的往期作品增量，加全部本期新作的有效期末播放。缺测留空。比率采用小数。爆款累计播放 ≥ 10000。',sources=[r['start'],r['end'],r['version'],r['period_status']],tables=tables)
+    doc=dict(created=a.stamp(),title='PathPony经营明细',goal='复核当前授权与筛选范围内的汇总及明细',answer='期末回溯30天内的往期作品增量，加全部本期新作的有效期末播放。缺测留空。比率采用小数。爆款累计播放 ≥ 10000。',sources=[r['start'],r['end'],r['version'],r['period_status']],tables=tables)
     return base64.b64encode(agent_docs.excel(doc)).decode('ascii')
 def topics(r):
     out=defaultdict(list)

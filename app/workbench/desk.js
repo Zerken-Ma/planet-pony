@@ -36,8 +36,8 @@ async function capturePage(n){
  ${officialPanel()}<div class="cardGrid">${platforms.map((platform,i)=>{
  const current=details.filter(r=>r.platform===platform),total=watched.filter(r=>r.platform===platform).length;
  return `<section class="card section">${brand(platform)}<strong>${linked?W.me.people.filter(r=>!r.archived&&r.platform===platform).length:total} <small>${linked?'个已登记':'个在采'}</small></strong><small>${current.length?`本批 ${current.filter(v=>v.state==='done').length} / ${current.length} 通过 · ${current.reduce((a,r)=>a+(r.valid_count||0),0)} 条作品有值`:linked?'有效登记 '+total+' 个':'本批暂无任务'}</small><div>${wbtn('prepareCap:'+platform,'单独采集 →','minor',!!x.running||!total)}</div></section>`}).join('')}</div>
- <section class="card section"><div class="bar"><h3>星球小马采集记录</h3><div class="fill"></div>${wbtn('latest','实采对比','minor')}${wbtn('refreshCap',I('sync')+'刷新','minor')}</div>
- ${x.runs.length?table(['批次','执行时间','类型','状态','已完成','请求次数','操作'],x.runs.map(j=>['ARK-'+j.id,brief(j.opened),{manual:'手动',auto:'定时',youtube:'YouTube 官方',retry:'补采'}[j.mode],badgeText(j.state),j.success+' / '+j.total,j.request_cap?j.counted+' / '+j.request_cap:j.counted,wbtn('receipt:'+j.id,'查看回执','minor')])):empty('还没有星球小马自采批次',wbtn('page:people','选择要采集的账号','btn light'))}</section>
+ <section class="card section"><div class="bar"><h3>PathPony采集记录</h3><div class="fill"></div>${wbtn('latest','实采对比','minor')}${wbtn('refreshCap',I('sync')+'刷新','minor')}</div>
+ ${x.runs.length?table(['批次','执行时间','类型','状态','已完成','请求次数','操作'],x.runs.map(j=>['ARK-'+j.id,brief(j.opened),{manual:'手动',auto:'定时',youtube:'YouTube 官方',retry:'补采'}[j.mode],badgeText(j.state),j.success+' / '+j.total,j.request_cap?j.counted+' / '+j.request_cap:j.counted,wbtn('receipt:'+j.id,'查看回执','minor')])):empty('还没有PathPony自采批次',wbtn('page:people','选择要采集的账号','btn light'))}</section>
  ${W.report?.source?`<section class="card section"><div class="bar"><h3>历史数据核验</h3><div class="fill"></div>${wbtn('issues','查看未计入账号','minor')}</div><p class="sub">当前看板 ${brief(W.report.start)} 至 ${brief(W.report.end)}，可比账号 ${W.report.overall.comparable_accounts} 个，拦截归零 ${W.report.overall.rejected_zero} 个。</p>${Object.entries(W.report.receipts).map(([day,files])=>kv(day,files.length?files.length+' 份回执，共 '+files.reduce((n,r)=>n+r.failed,0)+' 次失败，'+files.reduce((n,r)=>n+r.rejected_zero,0)+' 次拒绝归零':'未找到回执')).join('')}</section>`:''}`;
  void showOfficial(W.ytSelected||0);
  void teamPanel(n);
@@ -46,7 +46,7 @@ async function capturePage(n){
 function editPlan(){
  const p=W.capture.plan;
  popup('plan','采集计划',`<label class="check"><input id="auto" type="checkbox" ${p.enabled?'checked':''}>开启每天自动采集</label>
- <p class="sub">仅在星球小马运行期间触发，程序需在北京时间 10:00 前开启。请确认旧系统不会在相同时间重复采集。该计划用于其他平台。YouTube 官方采集单独在每天 08:00 运行。</p>
+ <p class="sub">仅在PathPony运行期间触发，程序需在北京时间 10:00 前开启。请确认旧系统不会在相同时间重复采集。该计划用于其他平台。YouTube 官方采集单独在每天 08:00 运行。</p>
  <label>计划时间（北京时间 08 点）<input type="time" id="clock" value="08:${String(p.minute).padStart(2,'0')}" min="08:00" max="08:59"></label>
  <p class="sub">作品不设页数上限。遇到分页异常保留已采数据，未完成的账号将显示在回执中。</p>
  ${wbtn('savePlan','保存采集计划','btn primary')}`);

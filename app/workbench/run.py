@@ -20,10 +20,10 @@ import agent,hotboard,alignment,briefing,syncdesk,business,creative,radar,system
 HOST_KEY=os.environ.pop('ARK_WINDOW','')
 def desktop_shortcut(admin):
     """Pin only the current packaged Ark to this Windows user's actual Desktop."""
-    target=HERE.parent.parent/'星球小马.exe'
+    target=HERE.parent.parent/'PathPony.exe'
     if os.name!='nt' or HERE.parent.name!='app' or not target.is_file() or target.resolve()!=target:
-        raise ValueError('请先完整解压星球小马，再在桌面程序中创建快捷方式。')
-    label='星球小马'
+        raise ValueError('请先完整解压PathPony，再在桌面程序中创建快捷方式。')
+    label='PathPony'
     shell=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','USERPROFILE','HOMEDRIVE','HOMEPATH','TEMP','TMP','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMMONPROGRAMFILES')}
     env.update(ARK_SHORTCUT_EXE=str(target),ARK_SHORTCUT_NAME=label)
@@ -62,7 +62,7 @@ throw 'Shortcut name conflict'"""
             creationflags=subprocess.CREATE_NO_WINDOW,env=env,capture_output=True,timeout=18,check=True)
         n=int(res.stdout.strip())
     except (OSError,subprocess.SubprocessError,ValueError):
-        raise ValueError('创建失败，请检查 Windows 桌面写入权限，也可右键星球小马.exe 发送到桌面。') from None
+        raise ValueError('创建失败，请检查 Windows 桌面写入权限，也可右键PathPony.exe 发送到桌面。') from None
     return dict(name=label if n==1 else f'{label} ({n})')
 
 class WorkspaceServer(ThreadingHTTPServer):
@@ -377,7 +377,7 @@ def main():
     server._port=i
     (DATA/'port.txt').write_text(str(i),encoding='ascii')
     url=f'http://127.0.0.1:{i}/'
-    print('星球小马已启动　'+url,flush=True)
+    print('PathPony已启动　'+url,flush=True)
     threading.Thread(target=systemdesk.worker,daemon=True).start()
     if os.getenv('PONY_SCHEDULE')=='1':
         threading.Thread(target=radar.worker,daemon=True).start()

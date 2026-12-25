@@ -8,11 +8,11 @@ const send=async (path,data,method=data===undefined?'GET':'POST')=>{
  if(data!==undefined) headers['Content-Type']=method==='PUT'?'application/octet-stream':'application/json';
  let r;
  try {r=await fetch('.'+path,{method,headers,cache:'no-store',body:method==='PUT'?data:JSON.stringify(data)});}
- catch{throw Error('无法连接星球小马，请检查本机启动窗口是否仍然打开。')}
+ catch{throw Error('无法连接PathPony，请检查本机启动窗口是否仍然打开。')}
  const v=await r.json().catch(()=>({}));
  if(!r.ok||(!v.ok&&!v.waiting)){
    if(r.status===403&&window.workspaceReady&&path!=='/api/work/init')void verifySession();
-   const e=Error(r.status===403?(v.error||'登录已失效，请重新进入星球小马。'):v.error||'本次请求失败，请稍后再试。');
+   const e=Error(r.status===403?(v.error||'登录已失效，请重新进入PathPony。'):v.error||'本次请求失败，请稍后再试。');
    e.status=r.status;throw e;
  }
  return v;
@@ -881,7 +881,7 @@ function ponyTurn(t,i){
  const plain=!web||t.evidence||task?.files?.length||task?.events?.some(e=>e.tool==='处理视频工具文案'&&e.phase==='已核对');
  const retry=['failed','stopped','partial','interrupted'].includes(task?.status)&&!t.changed;
  const lines=[...(t.sources||[]),...(t.notes||[])];
- const body=plain?`<div class="ponyResponse">${web?'':'🐎 '}${ponyAnswer(text.replaceAll('星球小马右侧运营助手','星球小马运营助手'),i)}</div>`:'';
+ const body=plain?`<div class="ponyResponse">${web?'':'🐎 '}${ponyAnswer(text.replaceAll('PathPony右侧运营助手','PathPony运营助手'),i)}</div>`:'';
  return `${web?livePanel(t,i):''}<div class="msg assistant webAnswer ponyResult">${body}${t.sheet?.columns&&t.sheet?.rows?ponyGridCard(t.sheet,'',true):''}${ponyFiles(task?.files)}${t.evidence?proofLink(t):''}
  ${lines.length&&plain?`<details class="ponyLog"><summary>来源与范围 · ${esc(t.ts?.slice(5,16)||'')}</summary>${lines.map(s=>`<p>${esc(ponySource(s))}</p>`).join('')}</details>`:''}
  ${ponyLog(task)}${retry?ponyButton('retry','重试任务',String(i)):''}${ponyDuration(t)}</div>`
@@ -1149,7 +1149,8 @@ function ponyFloatSync(chat){
   const recall=document.createElement('button');
   recall.id='petRecall';recall.type='button';recall.hidden=true;recall.textContent='召回小马';
   const expand=document.createElement('button');
-  expand.type='button';expand.id='analysisTab';expand.textContent='展开小马分析助手';
+  expand.type='button';expand.id='analysisTab';expand.title="展开小马助手";expand.setAttribute("aria-label",expand.title);
+  expand.innerHTML='<img src="./pony.webp" alt=""><span>助手</span>';
   expand.setAttribute('aria-controls','assistant');
   expand.addEventListener('click',()=>{close();displayAI(true);if(!$('localTeam'))$('ask')?.focus({preventScroll:true})});
   shell.append(panel,bye,recall,expand);
