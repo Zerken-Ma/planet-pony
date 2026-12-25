@@ -4,6 +4,8 @@ cd /d "%~dp0"
 set "PYTHONHOME="
 set "PYTHONPATH="
 set "PATH=%CD%\app\TD\runtime\ffmpeg;%PATH%"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0prepare.ps1" -Desktop
+if errorlevel 1 goto failed
 set "PY=app\TD\runtime\python\python.exe"
 "%PY%" -B -X utf8 bootstrap.py --desktop
 if not errorlevel 1 exit /b 0

@@ -25,10 +25,11 @@ __pycache__/
 *.mkv
 *.mp3
 *.wav
-!app/TD/runtime/python/*
-!app/workbench/season-*.mp4
-!app/workbench/vendor/**/*.pyd
-!app/*.dll
+/app/TD/runtime/python/
+/node_modules/
+/PathPony.build.json
+/dist/
+/test-results/
 /app/TD/web/data/
 /app/TD/runtime/ffmpeg/
 /app/TD/raw/
