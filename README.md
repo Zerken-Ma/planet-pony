@@ -1,14 +1,14 @@
 # PathPony · 寻径小马
 
-**Windows 10 / 11 x64　·　v2.3.0　·　[GPL-3.0-only](LICENSE)**
+**Windows 10 / 11 x64　·　v2.4.0　·　[GPL-3.0-only](LICENSE)**
 
 PathPony is a local-first Windows workspace for short-video operations. Track account performance, plan AI storyboards, edit authorized clips, and compare historical posts. The interface is in Chinese.
 
 寻径小马是面向短视频运营的本机工作台。你可以离线比较脚本，按需接入社交平台数据和自己的模型。发布协作保存草稿、成片与排期，最终由使用者在平台发布。
 
-[2.3.0 固定版源码](https://github.com/Zerken-Ma/planet-pony/archive/refs/tags/v2.3.0.zip)　·　[Windows 便携包与校验值](https://github.com/Zerken-Ma/planet-pony/releases/tag/v2.3.0)　·　[下载开发分支 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[开发和测试](CONTRIBUTING.md)
+[2.4.0 固定版源码](https://github.com/Zerken-Ma/planet-pony/archive/refs/tags/v2.4.0.zip)　·　[Windows 便携包与校验值](https://github.com/Zerken-Ma/planet-pony/releases/tag/v2.4.0)　·　[下载开发分支 ZIP](https://github.com/Zerken-Ma/planet-pony/archive/refs/heads/main.zip)　·　[接入模型](#接入模型)　·　[更新记录](CHANGELOG.md)　·　[开发和测试](CONTRIBUTING.md)
 
-![寻径小马历史配对示例，使用虚构数据](docs/lab.png)
+![日常复盘，使用合成作品数据](docs/lab.png)
 
 ## 快速试用
 
@@ -19,7 +19,7 @@ PathPony is a local-first Windows workspace for short-video operations. Track ac
 3. 也可用 **Desktop.cmd** 启动桌面窗口。首次启动额外从 NuGet 下载校验后的 WebView2 SDK 组件，使用系统 .NET Framework 4.x 编译器构建。需要已安装 WebView2 Runtime。构建输入和程序校验值不变时复用本机 EXE。缺少编译器或 WebView2 时可使用浏览器入口。
 4. 需要视频处理时，双击 **VideoTools.cmd** 确认下载 FFmpeg 和 ffprobe（约 114 MiB），完成后重新启动工作台。只安装到项目内，无需修改系统 PATH。也可以提前安装带 libx264 的 FFmpeg 并加入 PATH。视频工具不随源码分发。
 
-Windows 首次准备需要 PowerShell 5.1 和 curl.exe。若系统阻止下载的脚本，请先核实来源，遵循设备的执行策略。离线部署、依赖版本及校验方式见[运行组件](app/TD/LICENSE-第三方组件.md)。桌面程序目前没有代码签名。请保留原有目录备份，关闭应用后在独立目录解压新版，再按需迁移本机数据，不要把运行目录提交到 Git。
+Windows 首次准备需要 PowerShell 5.1 和 curl.exe。若 Windows 标记下载文件，在解压前用 PowerShell 运行 `Get-FileHash .\PathPony-2.4.0-windows-x64.zip -Algorithm SHA256`，和同一 Release 的 SHA256SUMS.txt 核对。仅在来源可信、校验一致且设备策略允许时，右键 ZIP → 属性 → 解除锁定 → 应用，再解压。若无该选项则略过。组织策略阻止运行时请联系设备管理员。离线部署、依赖版本及校验方式见[运行组件](app/TD/LICENSE-第三方组件.md)。桌面程序目前没有代码签名。请保留原有目录备份，关闭应用后在独立目录解压新版，再按需迁移本机数据，不要把运行目录提交到 Git。
 
 ## 各功能需要什么
 
@@ -46,18 +46,13 @@ Windows 首次准备需要 PowerShell 5.1 和 curl.exe。若系统阻止下载�
 
 **仅限原创或已获授权的素材。拒绝将本工具用于视频搬运、侵权转载、冒充原创或规避平台审核。** 画面优化会另存文件，保留源视频。使用第三方服务时请核对授权、平台规则和费用。
 
-## A/B 实验室 · 历史作品对比
+## A/B 实验室 · 日常复盘与配对分析
 
-例如比较「环境先行」与「人物先行」两种开场。为两组作品填写同一实验名，分别选择 A 和 B，把开场方式填入「方案特点」。尽量保持平台、地区、账号规模和发布后观察时长一致。可按平台、账号、地区、题材和周期筛选，再把汇总结果交给小马助手。摘要会先放进输入框，由你核对后发送。
+每天发一两条，用默认的 **日常复盘**。选一条作品就能看读数，两种开场都有数据时展示各组中位数和代表作品，不判输赢。从采集记录带入作品时，系统会找同账号发布前 24 小时内最后一次有效粉丝读数，标明估计和采集时间。可以修正，缺失留空。
 
-读数周期支持 24 小时、72 小时和 7 天。带入采集快照时，只在发布和采集时间均含时区，且读数落在达到相应时长后的首小时内时自动识别。其他情况保留为「未确认」。手动填写时请用真实观察时长，排期时间不参与换算。旧记录不会自动归入首日样本。
+需要验证脚本方向时，再选择 **全部配对** 或 **仅看已配对**。后者列出未匹配作品和原因，保留原始记录。至少 8 对才进入检验，实用门槛取 10 次播放和配对 A 组中位数的 10% 中较大值。这两个条件目前固定。按当次平台和地区组合数做 Bonferroni 校正，报告配对差、同时置信区间和校正后的 p 值。历史比较不能证明因果。
 
-- 只统计已发布且有播放记录的样本。未知值留空，零播放单独计入。
-- 播放量同时展示均值、中位数和变异系数。变异系数为样本标准差除以均值，值越低代表相对波动越小。样本不足两条或均值为零时不计算。
-- 互动率为有完整记录且播放量大于零的样本总互动量除以对应总播放量。各组不足 3 条有效记录时，暂不比较该指标。
-- 两组须等量、各自使用一种不同开场，平台、账号、题材、地区和观察周期一致。按北京时间同一自然周、工作日或周末、从零点起同一 4 小时时段分层，在层内按发布时粉丝数和实际时间排序配对，粉丝基数差不得超过较小值的 10%。同一分钟重复、缺少播放、发布时间或基数会阻止推断。
-- 至少 8 对且全部匹配后，报告每对播放差 B − A 的中位数、非参数 95% 置信区间、双侧符号检验 p 值。检验排除平局，区间保留平局。区间整体超过正向或负向实用门槛（10 次与 A 组中位数的 10% 取较大值），且 p < 0.05 才提出方向性复测建议。
-- 8 对和实用门槛是产品默认值。推断假设各对独立。用户可筛选历史数据，同账号反复发布可能相关，热点、内容和分发变化也可能引入偏差。软件没有随机分流，观察结果无法证明因果。
+[查看配对规则、缺失值处理和完整示例](docs/ab.md)
 
 ## 接入模型
 
