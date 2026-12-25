@@ -96,7 +96,7 @@ function peopleRows(page=0){
    $('selectPage').checked=slice.some(x=>selectable.has(x.id))&&slice.every(x=>!selectable.has(x.id)||W.chosen.has(x.id));
    $('selectPage').onchange=e=>{slice.filter(x=>selectable.has(x.id)).forEach(x=>e.target.checked?W.chosen.add(x.id):W.chosen.delete(x.id));document.querySelectorAll('[data-person]').forEach(box=>box.checked=e.target.checked);multi()};
  }
- document.querySelectorAll('[data-person]').forEach(box=>box.onchange=()=>{box.checked?W.chosen.add(+box.dataset.person):W.chosen.delete(+box.dataset.person);multi()});
+ document.querySelectorAll('[data-person]').forEach(box=>box.onchange=()=>{if(box.checked)W.chosen.add(+box.dataset.person);else W.chosen.delete(+box.dataset.person);multi()});
  multi();
 }
 function multi(){

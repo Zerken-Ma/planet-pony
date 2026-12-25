@@ -231,3 +231,5 @@ function tour(open){
  };
  host.hidden=false;book.showModal();filter(current);search.focus()
 }
+
+export { tour };

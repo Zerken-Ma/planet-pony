@@ -198,7 +198,7 @@ async function showOfficial(aid=0,previous=false,page=0){
  aid=r.selected||aid;
  const active=channels.find(x=>x.aid===+aid);
  if(active)W.ytSelected=active.aid;else W.ytSelected=0;
- const opts=[...channels.map(x=>[x.aid,x.name+' · '+x.handle+(x.paused?' · 暂停':!x.watched?' · 待启用':!x.at?' · 待采集':x.state==='partial'?' · 待核':'')])];
+ const opts=channels.map(x=>[x.aid,x.name+' · '+x.handle+(x.paused?' · 暂停':!x.watched?' · 待启用':!x.at?' · 待采集':x.state==='partial'?' · 待核':'')]);
  const usage=r.usage?('<small class="sub">'+esc(r.usage.day)+' 太平洋时间 · 本机已发 '+fn(r.usage.requests)+' 次常规请求 · '+fn(r.usage.search)+' 次搜索'+(r.usage.exhausted?' · 项目配额已用尽':'')+'</small>'):'';
  host.innerHTML='<div class="bar" style="flex-wrap:wrap"><h3>'+brand('youtube')+' 官方数据</h3>'+usage+'<div class="fill"></div><select aria-label="选择 YouTube 频道" style="max-width:min(360px,100%)" id="ytChannel">'+options(opts,aid)+'</select></div>'+
  '<p class="sub">仅展示该频道公开数据，独立于团队合计。订阅数向下保留三位有效数字，隐藏或缺失显示为 —。时间为北京时间。</p>';

@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "types": []
+  },
+  "files": ["workspace.d.ts", "app/workbench/transport.js", "app/workbench/creative-api.js"]
+}

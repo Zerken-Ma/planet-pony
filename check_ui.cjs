@@ -21,6 +21,13 @@ async function check(page) {
     await page.screenshot({path:path.join(__dirname,'docs',file+'.png')});
   }
   await capture('overview');
+  // A failed refresh must be recoverable, without a reload or a second login.
+  await page.route('**/api/work/report', route=>route.fulfill({
+    status:200,json:{ok:false,error:'offline-fixture'}
+  }),{times:1});
+  await page.locator('[data-w="refreshBoard"]').click();
+  await page.getByText('offline-fixture',{exact:false}).first().waitFor();
+  await page.evaluate(()=>gotoPage('board'));
   await page.locator('[data-w="captureKeys"]').first().click();
   await page.locator('#youtubeKey').waitFor();
   await page.locator('[data-go=close]').first().click();
@@ -56,8 +63,12 @@ async function check(page) {
     }
   });
   await go('lab');
-  await page.getByText('A 组在这批历史样本中播放较高').waitFor();
+  await page.getByText(/播放中位数 · A/).first().waitFor();
   await capture('lab');
+  await page.locator('[data-filter="mode"]').selectOption('paired');
+  await page.getByText('A 组在这批历史样本中播放较高').waitFor();
+  await page.locator('[data-filter="mode"]').selectOption('matched');
+  await page.getByText('A 组在这批历史样本中播放较高').waitFor();
   await page.locator('[data-filter="window"]').selectOption('72');
   await page.getByText('还没有播放读数').waitFor();
   await page.setViewportSize({width:1100,height:780});
@@ -68,6 +79,12 @@ async function check(page) {
   await page.locator('#aiService').selectOption('custom');
   assert.equal(await page.locator('#aiBase').inputValue(),'');
   await page.locator('[data-go=close]').first().click();
+  for(const [action,selector] of [['crNodes','#cb'],['crMotion','#moRoom']]){
+    await go('studio');
+    await page.locator('[data-w="'+action+'"]').first().click();
+    await page.waitForSelector(selector);
+    await go('board');
+  }
   for(const key of ['biz','capture','people','feedback','materials','analysis','radar','td']) {
     await page.evaluate(k=>gotoPage(k),key);
     assert(!await page.locator(key==='td'?'#work':'#page').isHidden(),key);
@@ -101,7 +118,10 @@ async function check(page) {
     page.on('request',r=>{if(/\/season[s-]/.test(r.url()))errors.push('Background asset requested')});
     page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+new URL(r.url()).pathname)});
     await page.goto(url);
-    await check(page);
+    try { await check(page); } catch (err) {
+      console.error((await page.locator('body').innerText()).slice(0,800));
+      throw err;
+    }
     assert.deepEqual(errors,[]);
     console.log('Browser smoke test passed');
   } finally {

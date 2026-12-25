@@ -1,6 +1,4 @@
 /* PathPony · 工作区 / 小马会话面板 分隔条（独立模块，作用域样式自注入）
-   加载：home.html 以 <script defer src="./splitter.js"></script> 引入；
-   服务：run.py do_GET 的 workbench 白名单需含 '/splitter.js'（或由 compose 复制到 TD/web/static）。
    行为：拖动竖分隔条实时调宽/调窄右侧小马面板（中间工作区随之伸缩），双击复位，
    键盘 Left/Right/Home/End 可调；宽度按成员本机持久化；<=1160px 收起为浮层时不显示分隔条，
    保留原有 hideAI 收起与左栏召回入口，不改任何全局布局规则。 */

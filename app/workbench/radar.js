@@ -178,7 +178,7 @@ function rdDraw(){
   node.tabIndex=0;node.setAttribute('aria-label',rdLabels[tab]+'数据，可滚动查看')
  }
  for(const [id,k] of Object.entries({Sort:'sort',License:'license',Order:'order',Pool:'pool',Channel:'channel',Region:'region',Subject:'subject',Days:'days'})){
-  const s=$('rd'+id);if(s)s.onchange=()=>{RD[k]=id==='Days'?+s.value:s.value;['Sort','Order','Pool','License'].includes(id)?rdDraw():radarPage().catch(e=>flash(e.message))};
+  const s=$('rd'+id);if(s)s.onchange=()=>{RD[k]=id==='Days'?+s.value:s.value;if(['Sort','Order','Pool','License'].includes(id))rdDraw();else radarPage().catch(e=>flash(e.message))};
  }
  if($('rdQuery')){
   $('rdQuery').oninput=e=>{RD.query=e.target.value;rdRefresh()};
@@ -269,3 +269,5 @@ async function radarAction(v){
  return radarPage();
 }
 
+
+export { radarPage, radarAction };

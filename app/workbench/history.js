@@ -37,3 +37,5 @@ function ledgerDetail(i){
  el.hidden=false;document.querySelector('.ledgerTable').hidden=true;el.scrollIntoView({block:'nearest'})
 }
 
+
+export { publicLink, ledgerView, ledgerDetail };

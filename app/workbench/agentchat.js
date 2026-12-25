@@ -97,7 +97,7 @@ function ponyDuration(t){
  return '<small class="ponyDuration" title="'+(text.startsWith('历史')?'根据旧任务起止时间估算，含等待确认':'本机实测，从任务开始到完成，含请求及工具用时，不含等待确认')+'">'+text+'</small>';
 }
 function ponySource(s){
- return String(s).replace(/^(视频工具 · 当前成员选中的文案或本次提供的原文 · [0-9 :\-]+) · .+$/,'$1')
+ return String(s).replace(/^(视频工具 · 当前成员选中的文案或本次提供的原文 · [0-9 :-]+) · .+$/,'$1')
 }
 
 function ponyPictureMessage(c){
@@ -651,7 +651,7 @@ function ponyFloatSync(chat){
   });
   button.addEventListener('click',e=>{
    if(e.detail&&suppress){suppress=false;return}
-   panel.hidden?open():close()
+   if(panel.hidden)open();else close()
   });
   document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!button.contains(e.target))close()},true);
   panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){close();button.focus()}});

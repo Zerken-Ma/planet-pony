@@ -145,3 +145,5 @@ async function systemAction(v){
  }
  flash('已完成');return systemPage();
 }
+
+export { feedbackPage, summaryOnlyPage, systemPage, systemAction };

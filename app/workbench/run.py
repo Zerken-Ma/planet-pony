@@ -136,7 +136,7 @@ class Handler(server.Handler):
         self.td=server
         if not super().parse_request():return False
         p=self._request_url.path
-        if p.startswith('/api/') or p.startswith('/ark-media/') or p in ('/ark.html','/index.html'):
+        if p.startswith('/api/') or p.startswith('/ark-media/') or p=='/index.html':
             self.member=self.identity()
             if p.startswith('/api/work/'):return True
             if not self.member or self.member['role'] not in ('owner','staff'):
@@ -157,14 +157,15 @@ class Handler(server.Handler):
             self.end_headers()
             return
         if path in (
-                '/', '/ark.html', '/home.html', '/home.js', '/home.css', '/desk.js', '/studio.js',
+                '/', '/home.html', '/home.js', '/features.js', '/rankings.js', '/motion.js', '/canvas.js',
+                '/creative-api.js', '/transport.js', '/home.css', '/desk.js', '/studio.js',
                 '/theme.js', '/trends.js', '/guide.js', '/splitter.js', '/keywords.js', '/operations.js', '/workspace.js',
                 '/tdquick.js', '/livechat.js', '/wardrobe.js', '/agentchat.js', '/people.js',
                 '/history.js', '/channels.js', '/lab.js', '/lab.css', '/horizon.css', '/pony.css',
                 '/business.js', '/business.css', '/creative.js', '/creative.css', '/radar.js',
                 '/radar.css', '/systemdesk.js', '/systemdesk.css'):
             if not self._check_local_source():return
-            html=path in ('/','/ark.html','/home.html')
+            html=path in ('/','/home.html')
             self._send_file(HERE/('home.html' if html else path[1:]),inject_token=html);return
         return self.td_request('do_GET')
     def td_request(self,method):

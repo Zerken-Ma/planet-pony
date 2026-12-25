@@ -16,6 +16,11 @@ function browseFilter(f){
  return !f.frozen&&['day','week','month'].includes(f.kind)&&f.span!=='inside'?{...f,span:'all'}:f
 }
 let trendEnd=0,trendSize=0,trendLimit=0;
+function resetTrend(rows, filter){
+ W.trend=rows;
+ trendEnd=rows.length;
+ trendLimit=filter.frozen?0:Number(filter.span)||0;
+}
 function trendBounds(){
  const count=W.trend.length;
  trendSize=Math.min(count,trendLimit||count);
@@ -255,3 +260,5 @@ function traceDay(e){
  pop.style.left=Math.max(0,right+pop.offsetWidth<a.width?right:rect.left-a.left-pop.offsetWidth-10)+'px';
 }
 for(const n of ['pointerover','pointerout','focusin','focusout'])document.addEventListener(n,traceDay);
+
+export { chartFields, browseFilter, resetTrend, trendScope, syncTracks, trendResize, trendPanel, chartDetails };

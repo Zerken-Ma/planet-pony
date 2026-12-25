@@ -2,20 +2,6 @@
 const $=id=>document.getElementById(id),esc=safeHTML,token=document.querySelector('meta[name=api-token]').content;
 const ui={live:[],past:[],focus:null,sessions:new Map(),files:[],source:'file',config:null,download:null,submitting:false,dialog:'',request:0,group:[],chat:new Map()};
 const btn=(go,text,cls='btn light',disable=false)=>`<button data-go="${go}" class="${cls}" ${disable?'disabled':''}>${text}</button>`;
-const send=async (path,data,method=data===undefined?'GET':'POST')=>{
- const headers={'X-Api-Token':token};
- if(data!==undefined) headers['Content-Type']=method==='PUT'?'application/octet-stream':'application/json';
- let r;
- try {r=await fetch('.'+path,{method,headers,cache:'no-store',body:method==='PUT'?data:JSON.stringify(data)});}
- catch{throw Error('无法连接PathPony，请检查本机启动窗口是否仍然打开。')}
- const v=await r.json().catch(()=>({}));
- if(!r.ok||(!v.ok&&!v.waiting)){
-   if(r.status===403&&window.workspaceReady&&path!=='/api/work/init')void verifySession();
-   const e=Error(r.status===403?(v.error||'登录已失效，请重新进入PathPony。'):v.error||'本次请求失败，请稍后再试。');
-   e.status=r.status;throw e;
- }
- return v;
-};
 const terminal=f=>['failed','cancelled','done'].includes(f?.status);
 const tasks=()=>[...ui.live,...ui.past.filter(p=>!ui.live.some(f=>f.id===p.id))];
 const active=()=>tasks().find(x=>x.id===ui.focus);
